@@ -1,0 +1,117 @@
+{# Zunkiree Bill: the counter bill, layout = docs/bill-reference-inventree.txt. The B.S./words macros (scripts/print/bs_macros.html) are put in front of this text by scripts/print_format.py. #}
+<style>
+  @page { size: A4; margin: 12mm; }
+  .bill { font-family: "Courier New", Courier, monospace; font-size: 13px; color: #000; line-height: 1.35; max-width: 720px; margin: 0 auto; }
+  .bill .c { text-align: center; } .bill .r { text-align: right; } .bill .b { font-weight: bold; }
+  .bill .shop { font-size: 18px; font-weight: bold; }
+  .bill table { width: 100%; border-collapse: collapse; }
+  .bill td, .bill th { padding: 1px 4px; vertical-align: top; text-align: left; color: #000; }
+  .bill .rb td { white-space: nowrap; }
+  .bill table.items th { font-weight: bold; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 3px 4px; }
+  .bill table.items td.n, .bill table.items th.n { text-align: right; }
+  .bill table.items tr { page-break-inside: avoid; }
+  .bill table.items { border-bottom: 1px dashed #000; }
+  .bill .totals { page-break-inside: avoid; }
+  .bill .totals td.l { text-align: right; width: 70%; } .bill .totals td.v { text-align: right; width: 30%; }
+  .bill .net td { font-weight: bold; border-top: 1px dashed #000; border-bottom: 1px dashed #000; }
+  .bill .dash { border-top: 1px dashed #000; margin: 4px 0; }
+  .bill .foot { page-break-inside: avoid; }
+</style>
+{%- set co = frappe.db.get_value("Company", doc.company, ["company_name", "custom_shop_name", "tax_id", "phone_no", "custom_dda_no"], as_dict=True) or {} -%}
+{%- set adr = frappe.db.get_value("Address", doc.company_address, ["address_line1", "address_line2", "city"], as_dict=True) if doc.company_address else None -%}
+{%- set branch = (frappe.db.get_value("POS Profile", doc.pos_profile, "custom_branch_name") if doc.pos_profile else "") or "" -%}
+{%- set modes = [] -%}{%- for p in (doc.payments or []) -%}{%- if (p.amount or 0) > 0 -%}{%- set _ = modes.append(p.mode_of_payment) -%}{%- endif -%}{%- endfor -%}
+{%- set pt = (doc.posting_time|string).split(":") -%}
+{%- set hh = pt[0]|int -%}{%- set mi = (pt[1]|int) if pt|length > 1 else 0 -%}{%- set ss = ((pt[2].split(".")[0])|int) if pt|length > 2 else 0 -%}
+{%- set now = frappe.utils.now_datetime() -%}
+{%- set total = namespace(v=0) -%}{%- for r in doc.items -%}{%- set total.v = total.v + (r.amount or 0) -%}{%- endfor -%}
+{%- set disc = doc.discount_amount or 0 -%}
+{%- set rnd = doc.rounding_adjustment or 0 -%}{%- if rnd|abs < 0.005 -%}{%- set rnd = 0 -%}{%- endif -%}
+{%- set net = doc.rounded_total or doc.grand_total -%}
+{%- set policy = doc.terms or ((frappe.db.get_value("Terms and Conditions", frappe.db.get_value("POS Profile", doc.pos_profile, "tc_name"), "terms") if frappe.db.get_value("POS Profile", doc.pos_profile, "tc_name") else "") if doc.pos_profile else "") -%}
+{%- set doctor = frappe.db.get_value("Doctor", doc.custom_prescribed_by, ["doctor_name", "nmc_no"], as_dict=True) if doc.custom_prescribed_by else None -%}
+<div class="bill">
+  <div class="c shop">{{ co.custom_shop_name or co.company_name or doc.company }}</div>
+  <div class="c">{{ ((adr.address_line1 ~ (", " ~ adr.address_line2 if adr.address_line2 else "") ~ (", " ~ adr.city if adr.city else "")) if adr else ((doc.company_address_display or "")|replace("<br>", ", ")|striptags|trim|trim(",")|trim)) }}</div>
+  <div class="c">DDA No: {{ co.custom_dda_no or "" }} , PAN: {{ co.tax_id or "" }}</div>
+  <div class="c">Phone: {{ co.phone_no or "" }}</div>
+  <div class="c b" style="margin-top:6px">INVOICE</div>
+
+  <table style="margin-top:6px"><tr>
+    <td style="width:45%"><table><tr><td style="width:1%;white-space:nowrap">Invoice No. :</td><td style="white-space:nowrap">{{ doc.name }}</td></tr></table></td>
+    <td style="width:55%"><table class="rb">
+      <tr><td class="r">Date (B.S.) :</td><td class="r" style="width:1%;white-space:nowrap">{{ bs_date(doc.posting_date) }}</td></tr>
+      <tr><td class="r">Date (A.D.) :</td><td class="r">{{ frappe.utils.formatdate(doc.posting_date, "dd-mm-yyyy") }}</td></tr>
+      <tr><td class="r">Time :</td><td class="r">{{ "%02d:%02d:%02d %s"|format((hh % 12) or 12, mi, ss, "AM" if hh < 12 else "PM") }}</td></tr>
+      <tr><td class="r">Branch :</td><td class="r">{{ branch }}</td></tr>
+      <tr><td class="r">Payment Mode :</td><td class="r">{{ modes|join(", ") if modes else "Credit" }}</td></tr>
+    </table></td>
+  </tr></table>
+{%- if doc.customer and doc.customer != "Walk-in" %}
+  <table style="margin-top:4px">
+    <tr><td style="width:1%;white-space:nowrap">Name :</td><td>{{ doc.customer_name or doc.customer }}</td></tr>
+    {%- set addr = (doc.address_display or "")|replace("<br>", ", ")|striptags|trim|trim(",")|trim %}
+    {%- if addr %}<tr><td style="white-space:nowrap">Add :</td><td>{{ addr }}</td></tr>{% endif %}
+    {%- set phone = doc.contact_mobile or doc.contact_phone or frappe.db.get_value("Customer", doc.customer, "mobile_no") %}
+    {%- if phone %}<tr><td style="white-space:nowrap">Contact :</td><td>{{ phone }}</td></tr>{% endif %}
+  </table>
+{%- endif %}
+{%- if doctor %}
+  <table style="margin-top:2px"><tr><td style="width:1%;white-space:nowrap">Prescribed by :</td><td>{{ doctor.doctor_name }}{{ (" (NMC " ~ doctor.nmc_no ~ ")") if doctor.nmc_no else "" }}</td></tr></table>
+{%- endif %}
+
+  <table class="items" style="margin-top:6px">
+    <tr><th style="width:5%">Sn.</th><th>Particular</th><th>Batch</th><th>Expiry</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr>
+    {%- set sn = namespace(i=0) %}
+    {%- for row in doc.items %}
+      {%- set ent = frappe.get_all("Serial and Batch Entry", filters={"parent": row.serial_and_batch_bundle}, fields=["batch_no", "qty"], order_by="idx asc") if row.serial_and_batch_bundle else [] %}
+      {%- set cf = (row.conversion_factor or 1) if (row.uom and row.uom != row.stock_uom) else 1 %}
+      {%- if not ent %}{%- set ent = [{"batch_no": row.batch_no or "", "qty": (row.qty or 0) * cf}] %}{%- endif %}
+      {%- for e in ent %}
+        {%- set sn.i = sn.i + 1 %}
+        {#- batch quantities are kept in pieces (the stock unit); the bill prints the unit the item was sold in, so quantity = pieces / pieces-per-unit -#}
+        {%- set q = ((e.qty|abs) / cf)|round(3) %}
+        {%- set exp = frappe.db.get_value("Batch", e.batch_no, "expiry_date") if e.batch_no else None %}
+        {%- set ed = frappe.utils.getdate(exp) if exp else None %}
+    <tr>
+      <td>{{ sn.i }}.</td>
+      <td>{{ row.item_name }}</td>
+      <td>{{ e.batch_no or "" }}</td>
+      <td>{{ ("%02d/%04d"|format(ed.month, ed.year)) if ed else "" }}</td>
+      <td class="n">{{ q|int if q == q|int else q }}{{ (" " ~ row.uom) if (row.uom and row.uom != row.stock_uom) else "" }}</td>
+      <td class="n">{{ "%.2f"|format(row.rate or 0) }}</td>
+      <td class="n">{{ "%.2f"|format(row.amount if ent|length == 1 else (q * (row.rate or 0))) }}</td>
+    </tr>
+      {%- endfor %}
+    {%- endfor %}
+  </table>
+
+  <table class="totals" style="margin-top:4px">
+    <tr><td class="l">TOTAL :</td><td class="v">{{ "%.2f"|format(total.v) }}</td></tr>
+    <tr><td class="l">DISCOUNT :</td><td class="v">{{ "%.2f"|format(disc) }}</td></tr>
+    <tr><td class="l">VAT 13% :</td><td class="v">{{ "%.2f"|format(doc.total_taxes_and_charges or 0) }}</td></tr>
+    <tr><td class="l">ROUNDING :</td><td class="v">{{ "%.2f"|format(rnd) }}</td></tr>
+    <tr class="net"><td class="l">NET AMOUNT :</td><td class="v">{{ "%.2f"|format(net or 0) }}</td></tr>
+{%- if (doc.outstanding_amount or 0) > 0.005 %}
+    <tr><td class="l">PAID :</td><td class="v">{{ "%.2f"|format(doc.paid_amount or 0) }}</td></tr>
+    <tr><td class="l">BALANCE :</td><td class="v">{{ "%.2f"|format(doc.outstanding_amount) }}</td></tr>
+{%- endif %}
+  </table>
+
+  <div class="foot">
+    <div class="b" style="margin-top:6px">CUSTOMER COPY</div>
+    <div>In Words : {{ words(net) }}</div>
+{%- if doc.remarks and doc.remarks != "No Remarks" %}
+    <div>Remark : {{ doc.remarks }}</div>
+{%- endif %}
+    <div class="dash"></div>
+{%- if policy %}
+    <div>{{ policy|striptags|trim }}</div>
+{%- endif %}
+    <div>E. &amp; O. E.</div>
+    <table style="margin-top:14px">
+      <tr><td></td><td class="r">Dispensed By : {{ frappe.get_fullname(doc.owner) }}</td></tr>
+      <tr><td>Received By : ____________</td><td class="r">Printed : {{ "%d:%02d:%02d %s"|format((now.hour % 12) or 12, now.minute, now.second, "AM" if now.hour < 12 else "PM") }}</td></tr>
+    </table>
+  </div>
+</div>

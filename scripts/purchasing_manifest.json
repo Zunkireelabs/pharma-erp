@@ -1,0 +1,524 @@
+{
+ "created": [
+  [
+   "Custom Field",
+   "Supplier-custom_dda_no"
+  ],
+  [
+   "Custom Field",
+   "Purchase Order-custom_supplier_dda_no"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt-custom_supplier_dda_no"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice-custom_supplier_dda_no"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_generic_name"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_shelf_no"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_expiry_return"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_return_months"
+  ],
+  [
+   "Custom Field",
+   "Purchase Order Item-custom_generic_name"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_generic_name"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_pharmacy_sb"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_batch_code"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_expiry_date"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_shelf_no"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_pharmacy_cb1"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_paid_qty"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_bonus_qty"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_bill_rate"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_pharmacy_cb2"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_expiry_return"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_return_months"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_mrp_strip"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_mrp_piece"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_generic_name"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_pharmacy_sb"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_batch_code"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_expiry_date"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_shelf_no"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_pharmacy_cb1"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_paid_qty"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_bonus_qty"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_bill_rate"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_pharmacy_cb2"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_expiry_return"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_return_months"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_mrp_strip"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_mrp_piece"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-qty-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-rejected_qty-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-rate-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-qty-read_only"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-rate-read_only"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-use_serial_batch_fields-default"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-rate-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-qty-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-qty-read_only"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-rate-read_only"
+  ],
+  [
+   "Property Setter",
+   "Item-main-search_fields"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-net_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-net_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-base_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-base_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-base_net_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-base_net_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-price_list_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-price_list_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-rate_with_margin-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-rate_with_margin-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-valuation_rate-precision"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-valuation_rate-precision"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_pieces_per_strip"
+  ],
+  [
+   "Report",
+   "TEST-Bonus Mismatch"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Receipt bonus"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Invoice bonus"
+  ],
+  [
+   "Role",
+   "Accounts Approver"
+  ],
+  [
+   "User",
+   "test-approver@example.com"
+  ],
+  [
+   "User",
+   "test-accounts@example.com"
+  ],
+  [
+   "Workflow",
+   "TEST-Purchase Order Approval"
+  ],
+  [
+   "Custom Field",
+   "Purchase Order-workflow_state"
+  ],
+  [
+   "Workflow",
+   "TEST-Purchase Invoice Approval"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice-workflow_state"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice-update_stock-default"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice-update_stock-hidden"
+  ],
+  [
+   "Notification",
+   "TEST-Goods received, bill pending"
+  ],
+  [
+   "Notification",
+   "TEST-Expiry return due (90 days)"
+  ],
+  [
+   "Report",
+   "TEST-Expiry Return Due"
+  ],
+  [
+   "Account",
+   "TEST-Wallet - TP"
+  ],
+  [
+   "Mode of Payment",
+   "Bank Transfer"
+  ],
+  [
+   "Mode of Payment",
+   "Mobile Banking"
+  ],
+  [
+   "Mode of Payment",
+   "E-wallet"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-item_code-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-item_code-label"
+  ],
+  [
+   "Property Setter",
+   "Item-main-title_field"
+  ],
+  [
+   "Property Setter",
+   "Item-main-show_title_field_in_link"
+  ],
+  [
+   "Item Group",
+   "Medicine"
+  ],
+  [
+   "Item Group",
+   "Other (non-medicine)"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Order manufacturer"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Receipt manufacturer"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Invoice manufacturer"
+  ],
+  [
+   "Property Setter",
+   "Item-default_item_manufacturer-label"
+  ],
+  [
+   "Property Setter",
+   "Item-default_item_manufacturer-read_only"
+  ],
+  [
+   "Property Setter",
+   "Item-main-field_order"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-item_code-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-manufacturer-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-uom-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-warehouse-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-item_name-hidden"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-item_name-hidden"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-item_name-hidden"
+  ],
+  [
+   "Property Setter",
+   "Item-item_name-label"
+  ],
+  [
+   "Property Setter",
+   "Item-item_name-mandatory_depends_on"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-item_name-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-item_name-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-item_name-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-item_name-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-item_name-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-item_name-in_list_view"
+  ],
+  [
+   "UOM",
+   "Piece"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-conversion_factor-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-uom-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-conversion_factor-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-uom-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-conversion_factor-in_list_view"
+  ]
+ ],
+ "restore": [
+  [
+   "Workflow",
+   "TEST-Purchase Receipt Approval",
+   "is_active",
+   1
+  ],
+  [
+   "Stock Settings",
+   "Stock Settings",
+   "over_delivery_receipt_allowance",
+   0
+  ],
+  [
+   "Buying Settings",
+   "Buying Settings",
+   "maintain_same_rate",
+   1
+  ],
+  [
+   "Mode of Payment",
+   "Cheque",
+   "accounts",
+   []
+  ],
+  [
+   "Mode of Payment",
+   "Bank Transfer",
+   "accounts",
+   []
+  ],
+  [
+   "Mode of Payment",
+   "Mobile Banking",
+   "accounts",
+   []
+  ],
+  [
+   "Mode of Payment",
+   "E-wallet",
+   "accounts",
+   []
+  ],
+  [
+   "Stock Settings",
+   "Stock Settings",
+   "item_naming_by",
+   "Item Code"
+  ],
+  [
+   "Stock Settings",
+   "Stock Settings",
+   "item_naming_by",
+   "Naming Series"
+  ]
+ ],
+ "reset_perms": [
+  "Purchase Order",
+  "Purchase Invoice"
+ ]
+}

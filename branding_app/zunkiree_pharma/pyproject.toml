@@ -1,0 +1,15 @@
+[project]
+name = "zunkiree_pharma"
+authors = [{ name = "Zunkiree", email = "noreply@example.com" }]
+description = "Branding for Zunkiree Pharma (apps screen, rail logo). Hooks only, no doctypes, no data."
+requires-python = ">=3.10"
+readme = "README.md"
+dynamic = ["version"]
+dependencies = []
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.flit.module]
+name = "zunkiree_pharma"

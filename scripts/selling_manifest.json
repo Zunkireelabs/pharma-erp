@@ -1,0 +1,1393 @@
+{
+ "created": [
+  [
+   "Customer",
+   "TEST-Credit Co"
+  ],
+  [
+   "Custom Field",
+   "Customer-custom_contact_person"
+  ],
+  [
+   "Custom Field",
+   "Customer-custom_pan_vat"
+  ],
+  [
+   "Customer",
+   "Walk-in"
+  ],
+  [
+   "Property Setter",
+   "Customer-customer_type-default"
+  ],
+  [
+   "User",
+   "test-seller@example.com"
+  ],
+  [
+   "Role",
+   "Credit Manager"
+  ],
+  [
+   "Payment Term",
+   "TEST-30 days"
+  ],
+  [
+   "Payment Terms Template",
+   "TEST-Credit 30 days"
+  ],
+  [
+   "Property Setter",
+   "Customer-credit_limits-permlevel"
+  ],
+  [
+   "Property Setter",
+   "Customer-payment_terms-permlevel"
+  ],
+  [
+   "Property Setter",
+   "Company-credit_limit-permlevel"
+  ],
+  [
+   "Property Setter",
+   "Company-payment_terms-permlevel"
+  ],
+  [
+   "Client Script",
+   "TEST-Sales Invoice credit needs phone"
+  ],
+  [
+   "Customer",
+   "TEST-No Phone"
+  ],
+  [
+   "Item Price",
+   "kh4ilhvvhc"
+  ],
+  [
+   "Item Price",
+   "kl8l91le07"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Receipt selling price"
+  ],
+  [
+   "User",
+   "test-salesonly@example.com"
+  ],
+  [
+   "DocType",
+   "Doctor"
+  ],
+  [
+   "Custom Field",
+   "Sales Invoice-custom_prescribed_by"
+  ],
+  [
+   "Doctor",
+   "TEST-Dr Sharma"
+  ],
+  [
+   "Terms and Conditions",
+   "TEST-Return Policy"
+  ],
+  [
+   "Custom Field",
+   "POS Profile-custom_branch_name"
+  ],
+  [
+   "Custom Field",
+   "Company-custom_dda_no"
+  ],
+  [
+   "Print Format",
+   "Zunkiree Bill"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice-main-default_print_format"
+  ],
+  [
+   "File",
+   "9f88c3d9fa"
+  ],
+  [
+   "File",
+   "35117b84f3"
+  ],
+  [
+   "File",
+   "fec0c945d1"
+  ],
+  [
+   "File",
+   "2d06809e2c"
+  ],
+  [
+   "Desktop Icon",
+   "Frappe Framework"
+  ],
+  [
+   "Desktop Icon",
+   "ERPNext"
+  ],
+  [
+   "Desktop Icon",
+   "Flow"
+  ],
+  [
+   "Desktop Icon",
+   "Accounting"
+  ],
+  [
+   "Desktop Icon",
+   "Email"
+  ],
+  [
+   "Desktop Icon",
+   "System"
+  ],
+  [
+   "Desktop Icon",
+   "Printing"
+  ],
+  [
+   "Desktop Icon",
+   "Automation"
+  ],
+  [
+   "Desktop Icon",
+   "Payments"
+  ],
+  [
+   "Desktop Icon",
+   "Financial Reports"
+  ],
+  [
+   "Desktop Icon",
+   "ERPNext Settings"
+  ],
+  [
+   "Desktop Icon",
+   "Build"
+  ],
+  [
+   "Desktop Icon",
+   "Manufacturing"
+  ],
+  [
+   "Desktop Icon",
+   "Quality"
+  ],
+  [
+   "Desktop Icon",
+   "Support"
+  ],
+  [
+   "Desktop Icon",
+   "Projects"
+  ],
+  [
+   "Desktop Icon",
+   "Assets"
+  ],
+  [
+   "Desktop Icon",
+   "Stock"
+  ],
+  [
+   "Desktop Icon",
+   "Invoicing"
+  ],
+  [
+   "Desktop Icon",
+   "Integrations"
+  ],
+  [
+   "Desktop Icon",
+   "Users"
+  ],
+  [
+   "Desktop Icon",
+   "Website"
+  ],
+  [
+   "Desktop Icon",
+   "Buying"
+  ],
+  [
+   "Desktop Icon",
+   "Selling"
+  ],
+  [
+   "Desktop Icon",
+   "CRM"
+  ],
+  [
+   "Desktop Icon",
+   "Home"
+  ],
+  [
+   "Desktop Icon",
+   "Data"
+  ],
+  [
+   "Desktop Icon",
+   "Framework"
+  ],
+  [
+   "Desktop Icon",
+   "Accounts Setup"
+  ],
+  [
+   "Desktop Icon",
+   "Organization"
+  ],
+  [
+   "Desktop Icon",
+   "Subcontracting"
+  ],
+  [
+   "Desktop Icon",
+   "Banking"
+  ],
+  [
+   "Desktop Icon",
+   "Subscription"
+  ],
+  [
+   "Desktop Icon",
+   "Taxes"
+  ],
+  [
+   "Desktop Icon",
+   "Share Management"
+  ],
+  [
+   "Desktop Icon",
+   "Budget"
+  ],
+  [
+   "File",
+   "bd032e07b6"
+  ],
+  [
+   "File",
+   "81148fcbdb"
+  ],
+  [
+   "File",
+   "c3cb593a5e"
+  ],
+  [
+   "File",
+   "0bfd6a9156"
+  ],
+  [
+   "Custom Sidebar",
+   "0npqsfca75"
+  ],
+  [
+   "Item Price",
+   "2tt3hidpqt"
+  ],
+  [
+   "Report",
+   "TEST-Medicines with no selling price"
+  ],
+  [
+   "Report",
+   "TEST-MRP drift"
+  ],
+  [
+   "Report",
+   "TEST-MRP mismatch (older batch dearer)"
+  ],
+  [
+   "Report",
+   "TEST-Credit bills, customer has no phone"
+  ],
+  [
+   "File",
+   "6034c55586"
+  ],
+  [
+   "File",
+   "3049df4619"
+  ],
+  [
+   "File",
+   "6fa9ab18ef"
+  ],
+  [
+   "File",
+   "472894dcc1"
+  ],
+  [
+   "File",
+   "a56ea04e02"
+  ],
+  [
+   "File",
+   "286a8bc2cb"
+  ],
+  [
+   "File",
+   "50f0e60b5c"
+  ],
+  [
+   "File",
+   "61616a62c8"
+  ],
+  [
+   "File",
+   "34dfb6ec7b"
+  ],
+  [
+   "File",
+   "d931c7256a"
+  ],
+  [
+   "File",
+   "2e1062bcff"
+  ],
+  [
+   "Dock",
+   "tiniao1003"
+  ],
+  [
+   "File",
+   "f41aa95325"
+  ],
+  [
+   "File",
+   "4a588131d9"
+  ],
+  [
+   "File",
+   "d5e7aeaa57"
+  ],
+  [
+   "File",
+   "4d29bb9dc4"
+  ],
+  [
+   "File",
+   "74fde42b86"
+  ],
+  [
+   "File",
+   "0c28ed537f"
+  ],
+  [
+   "File",
+   "7d317749d8"
+  ],
+  [
+   "File",
+   "7682edbb8c"
+  ],
+  [
+   "Dock",
+   "cq377mgkjs"
+  ],
+  [
+   "Property Setter",
+   "Item-manufacturing-hidden"
+  ],
+  [
+   "Property Setter",
+   "Item-main-field_order"
+  ],
+  [
+   "Dock",
+   "dbk7o2f2to"
+  ],
+  [
+   "Property Setter",
+   "Item-quality_tab-hidden"
+  ],
+  [
+   "Dock",
+   "dtn1paneio"
+  ],
+  [
+   "Property Setter",
+   "Manufacturer-main-quick_entry"
+  ],
+  [
+   "Property Setter",
+   "Manufacturer-full_name-allow_in_quick_entry"
+  ],
+  [
+   "File",
+   "a20e09a429"
+  ],
+  [
+   "File",
+   "492d619813"
+  ],
+  [
+   "Dock",
+   "6801onkngp"
+  ],
+  [
+   "File",
+   "d495645a3a"
+  ],
+  [
+   "File",
+   "8bcefca23a"
+  ],
+  [
+   "Dock",
+   "g85ivv4hsu"
+  ],
+  [
+   "File",
+   "f06efbf617"
+  ],
+  [
+   "File",
+   "65eac55e56"
+  ],
+  [
+   "Dock",
+   "p6o1qi8er4"
+  ],
+  [
+   "File",
+   "80a84a1107"
+  ],
+  [
+   "File",
+   "3b5a84a297"
+  ],
+  [
+   "File",
+   "ccf048e7ac"
+  ],
+  [
+   "File",
+   "3fa585976c"
+  ],
+  [
+   "Dock",
+   "60fsot8q2r"
+  ],
+  [
+   "File",
+   "66d7aa32cd"
+  ],
+  [
+   "File",
+   "124df467f0"
+  ],
+  [
+   "Dock",
+   "bussqieh4e"
+  ],
+  [
+   "Item",
+   "TEST-UNIT-MED"
+  ],
+  [
+   "Item",
+   "TEST-UNIT-BANDAGE"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Order units"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Receipt units"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Invoice units"
+  ],
+  [
+   "Client Script",
+   "TEST-Item default units"
+  ],
+  [
+   "Report",
+   "TEST-Unit not in item table"
+  ],
+  [
+   "UOM",
+   "Pcs"
+  ],
+  [
+   "Item Price",
+   "n160gsaqek"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_pcs_per_strip"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_strips_per_box"
+  ],
+  [
+   "UOM",
+   "Bottle"
+  ],
+  [
+   "UOM",
+   "Carton"
+  ],
+  [
+   "UOM",
+   "Tube"
+  ],
+  [
+   "UOM",
+   "Vial"
+  ],
+  [
+   "Item",
+   "TEST-UNIT-SYRUP"
+  ],
+  [
+   "File",
+   "588b29fee0"
+  ],
+  [
+   "File",
+   "04151c4a91"
+  ],
+  [
+   "Dock",
+   "20ecdlifmj"
+  ],
+  [
+   "File",
+   "8938d212b4"
+  ],
+  [
+   "Dock",
+   "9f59p32880"
+  ],
+  [
+   "File",
+   "940f23661f"
+  ],
+  [
+   "File",
+   "59d6cb0c8b"
+  ],
+  [
+   "Dock",
+   "gjl1n7amel"
+  ],
+  [
+   "File",
+   "56d5d8cfe4"
+  ],
+  [
+   "Item",
+   "TEST-UNIT-POS"
+  ],
+  [
+   "Item Price",
+   "m6os3pmj74"
+  ],
+  [
+   "Report",
+   "TEST-Counter staff not on the POS Profile"
+  ],
+  [
+   "POS Profile",
+   "TEST-Counter-2"
+  ],
+  [
+   "File",
+   "ab435dc7a1"
+  ],
+  [
+   "File",
+   "582d221a07"
+  ],
+  [
+   "Dock",
+   "7er0ukb72h"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-warehouse-in_list_view"
+  ],
+  [
+   "File",
+   "c7674c5d1f"
+  ],
+  [
+   "File",
+   "52e72f7644"
+  ],
+  [
+   "Dock",
+   "16bjfdtibb"
+  ],
+  [
+   "File",
+   "d8cab21eda"
+  ],
+  [
+   "File",
+   "40b1ada779"
+  ],
+  [
+   "Dock",
+   "9ek6m7suok"
+  ],
+  [
+   "File",
+   "eba0c1f91c"
+  ],
+  [
+   "File",
+   "b4496c1fee"
+  ],
+  [
+   "Dock",
+   "i6chndped9"
+  ],
+  [
+   "File",
+   "d15d2e6664"
+  ],
+  [
+   "File",
+   "4c479c7f7f"
+  ],
+  [
+   "Dock",
+   "qpibb9haj1"
+  ],
+  [
+   "Custom Field",
+   "Company-custom_shop_name"
+  ],
+  [
+   "Item Price",
+   "64mfekeuje"
+  ],
+  [
+   "Item Price",
+   "64qnhmngld"
+  ],
+  [
+   "File",
+   "bcccfeb99f"
+  ],
+  [
+   "File",
+   "0155a9218c"
+  ],
+  [
+   "Dock",
+   "bmhas2ou89"
+  ]
+ ],
+ "restore": [
+  [
+   "POS Profile",
+   "TEST-Counter-1",
+   "allow_partial_payment",
+   0
+  ],
+  [
+   "Sales Taxes and Charges Template",
+   "Nepal Tax - TP",
+   "taxes",
+   [
+    {
+     "name": "rshvt3peuk",
+     "owner": "Administrator",
+     "creation": "2026-12-01 18:17:27.346937",
+     "modified": "2026-12-01 18:17:27.346937",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 1,
+     "charge_type": "On Net Total",
+     "account_head": "VAT - TP",
+     "description": "VAT @ 13.0",
+     "included_in_print_rate": 0,
+     "included_in_paid_amount": 0,
+     "set_by_item_tax_template": 0,
+     "is_tax_withholding_account": 0,
+     "cost_center": "Main - TP",
+     "rate": 13.0,
+     "net_amount": 0.0,
+     "tax_amount": 0.0,
+     "total": 0.0,
+     "tax_amount_after_discount_amount": 0.0,
+     "base_net_amount": 0.0,
+     "base_tax_amount": 0.0,
+     "base_total": 0.0,
+     "base_tax_amount_after_discount_amount": 0.0,
+     "dont_recompute_tax": 0,
+     "parent": "Nepal Tax - TP",
+     "parentfield": "taxes",
+     "parenttype": "Sales Taxes and Charges Template",
+     "doctype": "Sales Taxes and Charges"
+    }
+   ]
+  ],
+  [
+   "POS Profile",
+   "TEST-Counter-1",
+   "customer",
+   "TEST-Customer"
+  ],
+  [
+   "Accounts Settings",
+   "Accounts Settings",
+   "credit_controller",
+   null
+  ],
+  [
+   "Company",
+   "Test Pharmacy",
+   "credit_limit",
+   0.0
+  ],
+  [
+   "Company",
+   "Test Pharmacy",
+   "payment_terms",
+   null
+  ],
+  [
+   "Item Price",
+   "42uqgoiqn5",
+   "price_list_rate",
+   3.0
+  ],
+  [
+   "POS Profile",
+   "TEST-Counter-1",
+   "tc_name",
+   null
+  ],
+  [
+   "Company",
+   "Test Pharmacy",
+   "tax_id",
+   null
+  ],
+  [
+   "Company",
+   "Test Pharmacy",
+   "phone_no",
+   null
+  ],
+  [
+   "POS Profile",
+   "TEST-Counter-1",
+   "print_format",
+   null
+  ],
+  [
+   "System Settings",
+   "System Settings",
+   "app_name",
+   "ERPNext"
+  ],
+  [
+   "Website Settings",
+   "Website Settings",
+   "app_name",
+   "Frappe"
+  ],
+  [
+   "Website Settings",
+   "Website Settings",
+   "app_logo",
+   null
+  ],
+  [
+   "Website Settings",
+   "Website Settings",
+   "favicon",
+   null
+  ],
+  [
+   "Website Settings",
+   "Website Settings",
+   "title_prefix",
+   null
+  ],
+  [
+   "Navbar Settings",
+   "Navbar Settings",
+   "app_logo",
+   null
+  ],
+  [
+   "Navbar Settings",
+   "Navbar Settings",
+   "help_dropdown",
+   [
+    {
+     "name": "i5g5gpuuov",
+     "owner": "Administrator",
+     "creation": "2026-12-01 17:45:52.112938",
+     "modified": "2026-12-01 17:45:52.112938",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 1,
+     "item_label": "Documentation",
+     "item_type": "Route",
+     "route": "https://docs.erpnext.com/",
+     "hidden": 0,
+     "is_standard": 1,
+     "parent": "Navbar Settings",
+     "parentfield": "help_dropdown",
+     "parenttype": "Navbar Settings",
+     "doctype": "Navbar Item"
+    },
+    {
+     "name": "i5gdbk9bpp",
+     "owner": "Administrator",
+     "creation": "2026-12-01 17:45:52.122556",
+     "modified": "2026-12-01 17:45:52.122556",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 2,
+     "item_label": "User Forum",
+     "item_type": "Route",
+     "route": "https://discuss.frappe.io",
+     "hidden": 0,
+     "is_standard": 1,
+     "parent": "Navbar Settings",
+     "parentfield": "help_dropdown",
+     "parenttype": "Navbar Settings",
+     "doctype": "Navbar Item"
+    },
+    {
+     "name": "i5g3hmnk5b",
+     "owner": "Administrator",
+     "creation": "2026-12-01 17:45:52.125715",
+     "modified": "2026-12-01 17:45:52.125715",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 3,
+     "item_label": "Frappe School",
+     "item_type": "Route",
+     "route": "https://frappe.io/school?utm_source=in_app",
+     "hidden": 0,
+     "is_standard": 1,
+     "parent": "Navbar Settings",
+     "parentfield": "help_dropdown",
+     "parenttype": "Navbar Settings",
+     "doctype": "Navbar Item"
+    },
+    {
+     "name": "i5gdbgs0k6",
+     "owner": "Administrator",
+     "creation": "2026-12-01 17:45:52.127005",
+     "modified": "2026-12-01 17:45:52.127005",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 4,
+     "item_label": "Report an Issue",
+     "item_type": "Route",
+     "route": "https://github.com/frappe/erpnext/issues",
+     "hidden": 0,
+     "is_standard": 1,
+     "parent": "Navbar Settings",
+     "parentfield": "help_dropdown",
+     "parenttype": "Navbar Settings",
+     "doctype": "Navbar Item"
+    },
+    {
+     "name": "i5gjph3a7t",
+     "owner": "Administrator",
+     "creation": "2026-12-01 17:45:52.129201",
+     "modified": "2026-12-01 17:45:52.129201",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 5,
+     "item_label": "About",
+     "item_type": "Action",
+     "action": "frappe.ui.toolbar.show_about()",
+     "hidden": 0,
+     "is_standard": 1,
+     "parent": "Navbar Settings",
+     "parentfield": "help_dropdown",
+     "parenttype": "Navbar Settings",
+     "doctype": "Navbar Item"
+    },
+    {
+     "name": "i5gf3j1aee",
+     "owner": "Administrator",
+     "creation": "2026-12-01 17:45:52.131645",
+     "modified": "2026-12-01 17:45:52.131645",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 6,
+     "item_label": "System Health",
+     "item_type": "Route",
+     "route": "/desk/system-health-report",
+     "hidden": 0,
+     "is_standard": 1,
+     "parent": "Navbar Settings",
+     "parentfield": "help_dropdown",
+     "parenttype": "Navbar Settings",
+     "doctype": "Navbar Item"
+    },
+    {
+     "name": "i5gb2k1p4h",
+     "owner": "Administrator",
+     "creation": "2026-12-01 17:45:52.133659",
+     "modified": "2026-12-01 17:45:52.133659",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 7,
+     "item_label": "Frappe Support",
+     "item_type": "Route",
+     "route": "https://frappe.io/support",
+     "hidden": 0,
+     "is_standard": 1,
+     "parent": "Navbar Settings",
+     "parentfield": "help_dropdown",
+     "parenttype": "Navbar Settings",
+     "doctype": "Navbar Item"
+    }
+   ]
+  ],
+  [
+   "Module Onboarding",
+   "Organization Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Role",
+   "Sales User",
+   "home_page",
+   ""
+  ],
+  [
+   "Module Onboarding",
+   "Accounting Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Module Onboarding",
+   "Asset Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Module Onboarding",
+   "Buying Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Module Onboarding",
+   "Manufacturing Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Module Onboarding",
+   "Projects Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Module Onboarding",
+   "Quality Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Module Onboarding",
+   "Selling Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Module Onboarding",
+   "Stock Onboarding",
+   "is_complete",
+   0
+  ],
+  [
+   "Onboarding Step",
+   "Chart of Accounts",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=Swos5xEU0w0"
+  ],
+  [
+   "Onboarding Step",
+   "Create Accounting Purchase Invoice",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=Cb4gYZuV60k"
+  ],
+  [
+   "Onboarding Step",
+   "Create Buying Item",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=oSYESI-EVCI"
+  ],
+  [
+   "Onboarding Step",
+   "Create Customer",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=ctgyKAvyhJs"
+  ],
+  [
+   "Onboarding Step",
+   "Create Delivery Note",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=sNHanAI_X-I"
+  ],
+  [
+   "Onboarding Step",
+   "Create Item",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=oSYESI-EVCI"
+  ],
+  [
+   "Onboarding Step",
+   "Create Journal Entry",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=AGTMkzfqtbE"
+  ],
+  [
+   "Onboarding Step",
+   "Create Maintenance Schedule",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=yB2Oqc66TFM"
+  ],
+  [
+   "Onboarding Step",
+   "Create Opening Stock",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=i_ZyVaOCiQ8"
+  ],
+  [
+   "Onboarding Step",
+   "Create Purchase Invoice",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=Cb4gYZuV60k"
+  ],
+  [
+   "Onboarding Step",
+   "Create Purchase Order",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=-IVZJHw_omU"
+  ],
+  [
+   "Onboarding Step",
+   "Create Purchase Receipt",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=HnUzQvc8s6A"
+  ],
+  [
+   "Onboarding Step",
+   "Create Raw Materials",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=oSYESI-EVCI"
+  ],
+  [
+   "Onboarding Step",
+   "Create Sales Order",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=6IL2SUIeogM"
+  ],
+  [
+   "Onboarding Step",
+   "Create Selling Item",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=oSYESI-EVCI"
+  ],
+  [
+   "Onboarding Step",
+   "Create Supplier",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=ctgyKAvyhJs"
+  ],
+  [
+   "Onboarding Step",
+   "Create Supplier Quotation",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=TyLNOkFzpKA"
+  ],
+  [
+   "Onboarding Step",
+   "Create Tasks",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=6Y8cdrfJoAQ"
+  ],
+  [
+   "Onboarding Step",
+   "Create Timesheet",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=LSDog0rQiJs"
+  ],
+  [
+   "Onboarding Step",
+   "Create Work Order",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=O2DBcberucw"
+  ],
+  [
+   "Onboarding Step",
+   "Move Stock",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=QcJbxG74PoU"
+  ],
+  [
+   "Onboarding Step",
+   "Pay Supplier",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=oetlenfOAJ8"
+  ],
+  [
+   "Onboarding Step",
+   "Review Taxes",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=DWKb9Z3KbBU"
+  ],
+  [
+   "Onboarding Step",
+   "Setup Warehouse",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=GUdASBoDSm0"
+  ],
+  [
+   "Onboarding Step",
+   "View Balance Sheet",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=j1hQ-w2F5Pw"
+  ],
+  [
+   "Onboarding Step",
+   "View General Ledger",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=LzP-jHwaTgQ"
+  ],
+  [
+   "Onboarding Step",
+   "View Profit and Loss",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=Ag9aiz-1eUY"
+  ],
+  [
+   "Onboarding Step",
+   "View Project Summary",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=gVDgJm-Yi00"
+  ],
+  [
+   "Onboarding Step",
+   "View Purchase Order Analysis",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=Eg9DJye39jk"
+  ],
+  [
+   "Onboarding Step",
+   "View Stock Balance Report",
+   "intro_video_url",
+   "https://www.youtube.com/watch?v=IwCFlmast3U"
+  ],
+  [
+   "Custom Sidebar",
+   "m0vafl6fgh",
+   "sidebar_items",
+   [
+    {
+     "name": "m0vnueueoq",
+     "owner": "Administrator",
+     "creation": "2026-12-02 12:19:43.126592",
+     "modified": "2026-12-02 12:19:43.126592",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 1,
+     "label": "Material Request",
+     "link_type": "DocType",
+     "is_default_module": 0,
+     "type": "Link",
+     "link_to": "Material Request",
+     "child": 0,
+     "open_in_new_tab": 1,
+     "collapsible": 1,
+     "indent": 0,
+     "keep_closed": 0,
+     "show_arrow": 0,
+     "hidden": 1,
+     "added": 0,
+     "parent": "m0vafl6fgh",
+     "parentfield": "sidebar_items",
+     "parenttype": "Custom Sidebar",
+     "doctype": "Sidebar Item"
+    }
+   ]
+  ],
+  [
+   "Custom Sidebar",
+   "m0usi9vtck",
+   "sidebar_items",
+   [
+    {
+     "name": "m0uj0fvpe9",
+     "owner": "Administrator",
+     "creation": "2026-12-02 12:19:42.979876",
+     "modified": "2026-12-02 12:19:42.979876",
+     "modified_by": "Administrator",
+     "docstatus": 0,
+     "idx": 1,
+     "label": "Material Request",
+     "link_type": "DocType",
+     "is_default_module": 0,
+     "type": "Link",
+     "link_to": "Material Request",
+     "child": 0,
+     "open_in_new_tab": 1,
+     "collapsible": 1,
+     "indent": 0,
+     "keep_closed": 0,
+     "show_arrow": 0,
+     "hidden": 1,
+     "added": 0,
+     "parent": "m0usi9vtck",
+     "parentfield": "sidebar_items",
+     "parenttype": "Custom Sidebar",
+     "doctype": "Sidebar Item"
+    }
+   ]
+  ],
+  [
+   "Property Setter",
+   "Item-main-field_order",
+   "value",
+   "[\"details\", \"naming_series\", \"item_code\", \"item_name\", \"custom_generic_name\", \"default_item_manufacturer\", \"item_group\", \"custom_shelf_no\", \"custom_expiry_return\", \"custom_return_months\", \"custom_pieces_per_strip\", \"stock_uom\", \"image\", \"column_break0\", \"disabled\", \"is_stock_item\", \"is_fixed_asset\", \"auto_create_assets\", \"is_grouped_asset\", \"asset_category\", \"asset_naming_series\", \"section_break_zlmj\", \"is_sales_item\", \"allow_alternative_item\", \"has_variants\", \"column_break_kpmi\", \"is_purchase_item\", \"is_customer_provided_item\", \"section_break_gjns\", \"standard_rate\", \"column_break_ixrh\", \"opening_stock\", \"section_break_znra\", \"over_delivery_receipt_allowance\", \"column_break_wugd\", \"over_billing_allowance\", \"company_restrictions_section\", \"restrict_to_companies\", \"allowed_companies\", \"section_break_11\", \"brand\", \"description\", \"accounting\", \"section_break_wfkx\", \"item_defaults\", \"deferred_accounting_section\", \"enable_deferred_expense\", \"no_of_months_exp\", \"column_break_9s9o\", \"enable_deferred_revenue\", \"no_of_months\", \"uom_tab\", \"unit_of_measure_conversion\", \"uom_conversion_details_column\", \"uom_help_html\", \"uoms\", \"item_tax_section_break\", \"section_break_oilf\", \"column_break_aytr\", \"taxes\", \"section_break_fxqz\", \"purchase_tax_withholding_category\", \"column_break_ltlb\", \"sales_tax_withholding_category\", \"inventory_section\", \"stock_levels_section\", \"stock_levels_html\", \"inventory_valuation_section\", \"valuation_method\", \"column_break_cqdk\", \"valuation_rate\", \"inventory_settings_section\", \"end_of_life\", \"default_material_request_type\", \"column_break1\", \"warranty_period\", \"weight_per_unit\", \"weight_uom\", \"allow_negative_stock\", \"sb_barcodes\", \"barcodes\", \"reorder_section\", \"reorder_levels\", \"serial_nos_and_batches\", \"has_batch_no\", \"create_new_batch\", \"batch_number_series\", \"has_expiry_date\", \"shelf_life_in_days\", \"retain_sample\", \"sample_quantity\", \"column_break_37\", \"has_serial_no\", \"serial_no_series\", \"use_serial_no_wise_valuation\", \"variants_section\", \"variant_of\", \"variant_based_on\", \"attributes\", \"purchasing_tab\", \"purchase_uom\", \"min_order_qty\", \"safety_stock\", \"purchase_details_cb\", \"lead_time_days\", \"last_purchase_rate\", \"supplier_details\", \"delivered_by_supplier\", \"section_break_ylma\", \"supplier_items\", \"foreign_trade_details\", \"country_of_origin\", \"column_break_59\", \"customs_tariff_number\", \"sales_details\", \"sales_uom\", \"grant_commission\", \"column_break3\", \"max_discount\", \"customer_details\", \"customer_items\", \"manufacturing\", \"include_item_in_manufacturing\", \"is_sub_contracted_item\", \"default_bom\", \"column_break_74\", \"total_projected_qty\", \"section_break_xili\", \"default_manufacturer_part_no\", \"column_break_vipt\", \"customer_code\", \"quality_tab\", \"inspection_required_before_purchase\", \"inspection_required_before_delivery\", \"column_break_pxjh\", \"quality_inspection_template\", \"pricing_tab\", \"item_prices_column\", \"prices_html\", \"dashboard_tab\"]"
+  ],
+  [
+   "UOM",
+   "Strip",
+   "must_be_whole_number",
+   0
+  ],
+  [
+   "Stock Settings",
+   "Stock Settings",
+   "stock_uom",
+   "Nos"
+  ],
+  [
+   "Stock Settings",
+   "Stock Settings",
+   "allow_uom_with_conversion_rate_defined_in_item",
+   0
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_mrp_strip",
+   "label",
+   "MRP per strip"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_mrp_strip",
+   "label",
+   "MRP per strip"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_pieces_per_strip",
+   "label",
+   "Pieces per strip (for MRP per piece)"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_pieces_per_strip",
+   "hidden",
+   0
+  ],
+  [
+   "Website Settings",
+   "Website Settings",
+   "splash_image",
+   null
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_mrp_strip",
+   "insert_after",
+   "custom_return_months"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_mrp_strip",
+   "in_list_view",
+   0
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_mrp_strip",
+   "insert_after",
+   "custom_return_months"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_mrp_strip",
+   "in_list_view",
+   0
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice Item-custom_mrp_strip",
+   "read_only",
+   0
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-conversion_factor-in_list_view",
+   "value",
+   "1"
+  ],
+  [
+   "Company",
+   "Test Pharmacy",
+   "custom_shop_name",
+   null
+  ],
+  [
+   "Company",
+   "Test Pharmacy",
+   "custom_dda_no",
+   "TEST-DDA-0000"
+  ],
+  [
+   "Address",
+   "BG Mall-Billing",
+   "address_line1",
+   "Buspark"
+  ],
+  [
+   "Address",
+   "BG Mall-Billing",
+   "address_line2",
+   null
+  ]
+ ],
+ "reset_perms": [
+  "Customer",
+  "Company",
+  "Item Price",
+  "Manufacturer",
+  "POS Opening Entry",
+  "POS Closing Entry"
+ ]
+}

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purchasing screens mockup</title>
+<style>
+  :root{
+    --bg:#f8f8f8; --card:#fff; --ink:#171717; --mute:#6b6b6b; --line:#ededed;
+    --field:#f3f3f3; --lock:#ececec; --blue:#171717; --green:#1f7a4d; --greenbg:#e4f5ec;
+    --amber:#9a6200; --amberbg:#fff3d6; --red:#b42318; --redbg:#fde8e6; --new:#2563eb; --newbg:#e8f0fe;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif}
+  .mock-banner{background:#171717;color:#fff;padding:8px 24px;font-size:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .mock-banner b{font-weight:600}
+  .tabs{display:flex;gap:6px;padding:12px 24px 0;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .tab{padding:10px 16px;border:0;background:none;font:inherit;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent}
+  .tab.on{color:var(--ink);border-color:var(--ink);font-weight:600}
+  .legend{padding:10px 24px;font-size:12px;color:var(--mute);display:flex;gap:18px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .page{display:none;max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+  .page.on{display:block}
+  .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .head h1{font-size:20px;margin:0;font-weight:600}
+  .pill{font-size:12px;padding:2px 10px;border-radius:999px;font-weight:500}
+  .p-amber{background:var(--amberbg);color:var(--amber)}
+  .p-green{background:var(--greenbg);color:var(--green)}
+  .p-grey{background:#eee;color:#555}
+  .spacer{flex:1}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px}
+  .btn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+  .sec{font-weight:600;margin:0 0 14px;font-size:14px}
+  .grid{display:grid;gap:14px 22px}
+  .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+  label{display:block;font-size:12px;color:var(--mute);margin-bottom:5px}
+  .in{background:var(--field);border-radius:8px;padding:7px 10px;min-height:32px;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid transparent}
+  .in.lock{background:var(--lock);color:#555}
+  .in.new{border-color:#c9d9fb;background:#f4f8ff}
+  .in .car{color:#888;font-size:10px}
+  .hint{font-size:11px;color:var(--mute);margin-top:4px}
+  .tag{font-size:10px;font-weight:600;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px}
+  .t-auto{background:#eee;color:#555} .t-new{background:var(--newbg);color:var(--new)}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;min-width:1000px;font-size:13px}
+  th{background:#fafafa;text-align:left;font-weight:500;color:var(--mute);font-size:12px;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td.n,th.n{text-align:right}
+  td .cell{background:var(--field);border-radius:6px;padding:4px 8px;display:inline-block;min-width:64px}
+  td .cell.lock{background:var(--lock);color:#555}
+  td .cell.new{background:#f4f8ff;border:1px solid #c9d9fb}
+  .yes{color:var(--green);font-weight:600} .no{color:#888}
+  .totals{display:flex;justify-content:flex-end;margin-top:14px}
+  .totals table{min-width:0;width:340px;font-size:13px}
+  .totals td{border:0;padding:5px 0}
+  .totals tr.big td{font-weight:700;font-size:15px;border-top:1px solid var(--line);padding-top:10px}
+  .note{background:#fffbea;border:1px solid #f3e3a0;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:16px}
+  .flow{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:16px;align-items:center}
+  .flow span{padding:3px 9px;border-radius:999px;background:#eee}
+  .flow span.cur{background:var(--ink);color:#fff}
+
+  /* spreadsheet-style grids: no boxes, thin cell lines, one active cell */
+  .tablewrap{border:1px solid #dcdcdc;border-radius:8px;background:#fff}
+  table td,table th{border-right:1px solid #eee}
+  table td:last-child,table th:last-child{border-right:0}
+  td .cell,td .cell.lock,td .cell.new{background:none;border:0;padding:0;min-width:0;border-radius:0}
+  td .cell.lock{color:#777}
+  td.edit{background:#fff}
+  td.active{outline:2px solid #2563eb;outline-offset:-2px;background:#f4f8ff}
+  td.ro{background:#fafafa;color:#777}
+  th.newcol{color:var(--new)}
+  .grid-help{font-size:12px;color:var(--mute);margin-top:8px}
+
+  .wide{overflow-x:auto}
+  .wide table{min-width:2300px}
+  .wide .stick{position:sticky;left:0;background:#fafafa;z-index:2;box-shadow:1px 0 0 #ddd}
+  .wide th.stick{z-index:3}
+  th.grp{text-align:center;background:#f0f0f0;color:#444;font-weight:600;border-bottom:1px solid #ddd}
+  .scrollhint{font-size:12px;color:var(--mute);margin:0 0 8px}
+  @media(max-width:900px){.g3,.g4{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div class="mock-banner"><b>MOCKUP, not the real system.</b> Test data only (supplier, medicines and numbers are made up). The real screens will be ERPNext with these fields added.</div>
+
+<div class="tabs">
+  <button class="tab on" data-t="po">1. Purchase Order</button>
+  <button class="tab" data-t="pr">2. Purchase Receipt (GRN)</button>
+  <button class="tab" data-t="pi">3. Purchase Invoice</button>
+</div>
+<div class="legend">
+  <span><i class="dot" style="background:var(--field)"></i>Staff fill in</span>
+  <span><i class="dot" style="background:var(--lock)"></i>Filled automatically (locked)</span>
+  <span><i class="dot" style="background:#f4f8ff;border:1px solid #c9d9fb"></i>New field we add for your pharmacy</span>
+</div>
+
+<!-- ============ PURCHASE ORDER ============ -->
+<div class="page on" id="po">
+  <div class="flow"><span class="cur">Purchase Order</span> → <span>Receipt</span> → <span>Invoice</span> → <span>Payment</span></div>
+  <div class="head">
+    <h1>PUR-ORD-2026-00003</h1><span class="pill p-amber">Pending Approval</span>
+    <div class="spacer"></div>
+    <button class="btn">Save</button><button class="btn pri">Approve</button>
+  </div>
+
+  <div class="card">
+    <p class="sec">Supplier</p>
+    <div class="grid g4">
+      <div><label>Supplier name</label><div class="in">ABC Pharma Distributors <span class="car">▼</span></div></div>
+      <div><label>Supplier PAN <span class="tag t-auto">auto</span></label><div class="in lock">601234567</div></div>
+      <div><label>Supplier phone <span class="tag t-auto">auto</span></label><div class="in lock">9801234567</div></div>
+      <div><label>Supplier DDA no. <span class="tag t-new">new</span><span class="tag t-auto">auto</span></label><div class="in lock new">DDA-4521</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="sec">Order details</p>
+    <div class="grid g4">
+      <div><label>PO date <span class="tag t-auto">auto</span></label><div class="in lock">02-12-2026</div></div>
+      <div><label>Order by <span class="tag t-auto">auto</span></label><div class="in lock">Shop Admin</div></div>
+      <div><label>Expected delivery <span class="tag t-new">new</span></label><div class="in new">09-12-2026 <span class="car">▼ ASAP / date</span></div><div class="hint">Fills as PO date + longest lead time (7 days). Can be changed.</div></div>
+      <div><label>Purchase Taxes Template</label><div class="in lock">Nepal Tax - TP (13%)</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="sec">Products</p>
+    <div class="tablewrap"><table>
+      <tr><th>#</th><th>Product name</th><th>Generic name (with strength) <span class="tag t-new">new</span></th><th>Manufacturer</th><th class="n">Lead time</th><th class="n">Qty (strips)</th><th class="n">Rate</th><th class="n">Amount</th></tr>
+      <tr><td>1</td><td><span class="cell">Medomol 500</span></td><td><span class="cell lock">Tab Paracetamol 500 mg</span></td><td><span class="cell">Maker A ▾</span></td><td class="n">5 days</td><td class="n"><span class="cell">100</span></td><td class="n"><span class="cell">8.00</span></td><td class="n">800.00</td></tr>
+      <tr><td>2</td><td><span class="cell">Amoxil 500</span></td><td><span class="cell lock">Cap Amoxicillin 500 mg</span></td><td><span class="cell">Maker B ▾</span></td><td class="n">7 days</td><td class="n"><span class="cell">50</span></td><td class="n"><span class="cell">120.00</span></td><td class="n">6,000.00</td></tr>
+      <tr><td>3</td><td><span class="cell">Cetzine 10</span></td><td><span class="cell lock">Tab Cetirizine 10 mg</span></td><td><span class="cell">Maker A ▾</span></td><td class="n">3 days</td><td class="n"><span class="cell">200</span></td><td class="n"><span class="cell">12.00</span></td><td class="n">2,400.00</td></tr>
+    </table></div>
+    <div class="totals"><table>
+      <tr><td>Total strips</td><td class="n">350</td></tr>
+      <tr><td>Total (before VAT)</td><td class="n">Rs 9,200.00</td></tr>
+      <tr><td>VAT 13%</td><td class="n">Rs 1,196.00</td></tr>
+      <tr class="big"><td>Grand total</td><td class="n">Rs 10,396.00</td></tr>
+    </table></div>
+  </div>
+  <div class="note">Not on the order: batch, expiry, bonus, shelf and expiry-return. These are known only when the goods arrive, so they go on the <b>receipt</b>.</div>
+</div>
+
+<!-- ============ PURCHASE RECEIPT ============ -->
+<div class="page" id="pr">
+  <div class="flow"><span>Purchase Order</span> → <span class="cur">Receipt (GRN)</span> → <span>Invoice</span> → <span>Payment</span></div>
+  <div class="head">
+    <h1>GRN-2026-00007</h1><span class="pill p-grey">Draft</span>
+    <div class="spacer"></div>
+    <button class="btn">Save</button><button class="btn pri">Submit (stock goes up)</button>
+  </div>
+
+  <div class="card">
+    <p class="sec">Supplier and delivery</p>
+    <div class="grid g4">
+      <div><label>Supplier <span class="tag t-auto">auto</span></label><div class="in lock">ABC Pharma Distributors</div></div>
+      <div><label>PAN <span class="tag t-auto">auto</span></label><div class="in lock">601234567</div></div>
+      <div><label>Phone <span class="tag t-auto">auto</span></label><div class="in lock">9801234567</div></div>
+      <div><label>DDA no. <span class="tag t-auto">auto</span></label><div class="in lock new">DDA-4521</div></div>
+      <div><label>Purchase order <span class="tag t-auto">auto</span></label><div class="in lock">PUR-ORD-2026-00003</div></div>
+      <div><label>Receipt date <span class="tag t-auto">auto</span></label><div class="in lock">09-12-2026</div></div>
+      <div><label>Received by <span class="tag t-auto">auto</span></label><div class="in lock">Store Staff</div></div>
+      <div><label>Supplier's bill no. and date</label><div class="in">INV-8841 &nbsp;·&nbsp; 09-12-2026</div></div>
+      <div style="grid-column:span 4"><label>Remarks (GRN note)</label><div class="in">All cartons sealed, no damage</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="sec">Products received</p>
+    <p class="scrollhint">The table has only 7 columns, so it fits on screen with no sideways scrolling. Everything else for a line is in the pop-up that opens with the pencil.</p>
+    <div class="tablewrap"><table style="min-width:0">
+      <tr><th style="width:36px">No.</th><th>Generic name</th><th>Batch no.</th><th>Expiry date</th><th class="n">Purchase qty</th><th class="n">Rate (NPR)</th><th class="n">Amount (NPR)</th><th>Accepted warehouse</th><th style="width:36px"></th></tr>
+      <tr><td>1</td><td class="edit"><b style="color:#171717">Tab Paracetamol 500 mg</b></td><td class="active">B-101</td><td class="edit">30-06-2027</td><td class="n edit">100</td><td class="n edit">8.00</td><td class="n ro">800.00</td><td class="edit">Main Store</td><td>&#9998;</td></tr>
+      <tr><td>2</td><td class="edit"><b style="color:#171717">Cap Amoxicillin 500 mg</b></td><td class="edit">AX-77</td><td class="edit">31-12-2027</td><td class="n edit">50</td><td class="n edit">120.00</td><td class="n ro">6,000.00</td><td class="edit">Main Store</td><td>&#9998;</td></tr>
+      <tr><td>3</td><td class="edit"><b style="color:#171717">Tab Cetirizine 10 mg</b></td><td class="edit">CZ-12</td><td class="edit">31-03-2027</td><td class="n edit">200</td><td class="n edit">12.00</td><td class="n ro">2,400.00</td><td class="edit">Main Store</td><td>&#9998;</td></tr>
+    </table></div>
+    <div class="grid-help">Blue cell = cursor. <b>Tab</b> moves right, <b>Enter</b> adds the next line. White = staff type, grey = fills itself. Generic name is picked by typing the brand or generic name; the brand name then fills inside the pop-up.</div>
+
+    <p class="sec" style="margin-top:22px">Pop-up for line 1 (click the pencil &#9998;). All the other fields from the owner's sheet live here.</p>
+    <div style="border:1px solid #cfcfcf;border-radius:14px;padding:20px 22px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.08)">
+      <div class="head" style="margin-bottom:10px"><h1 style="font-size:17px">Editing Row #1</h1><div class="spacer"></div><button class="btn">Insert Below</button><button class="btn">Duplicate</button></div>
+      <p class="sec" style="margin-top:6px">Product</p>
+      <div class="grid g3">
+        <div><label>Generic name with strength <span class="tag t-auto">auto</span></label><div class="in lock">Tab Paracetamol 500 mg</div></div>
+        <div><label>Product (brand) name <span class="tag t-auto">auto</span></label><div class="in lock">Medomol 500</div></div>
+        <div><label>Manufacturer</label><div class="in">Maker A <span class="car">&#9662;</span></div></div>
+      </div>
+      <p class="sec" style="margin-top:16px">Batch and shelf</p>
+      <div class="grid g3">
+        <div><label>Batch no.</label><div class="in">B-101</div></div>
+        <div><label>Expiry date</label><div class="in">30-06-2027</div></div>
+        <div><label>Shelf no. <span class="tag t-new">new</span></label><div class="in new">A-3</div></div>
+      </div>
+      <p class="sec" style="margin-top:16px">Quantity</p>
+      <div class="grid g4">
+        <div><label>Purchase qty</label><div class="in">100</div></div>
+        <div><label>Bonus qty <span class="tag t-new">new</span></label><div class="in new">10</div></div>
+        <div><label>Total received (paid + bonus) <span class="tag t-auto">auto</span></label><div class="in lock">110</div></div>
+        <div><label>Rejected qty</label><div class="in">0</div></div>
+      </div>
+      <p class="sec" style="margin-top:16px">Rates</p>
+      <div class="grid g4">
+        <div><label>Purchase rate</label><div class="in">8.00</div></div>
+        <div><label>Rate per unit with bonus <span class="tag t-auto">auto</span></label><div class="in lock">7.27</div></div>
+        <div><label>Discount impact <span class="tag t-auto">auto</span></label><div class="in lock">-16.00 (share of the bill discount)</div></div>
+        <div><label>Amount <span class="tag t-auto">auto</span></label><div class="in lock">800.00</div></div>
+      </div>
+      <p class="sec" style="margin-top:16px">Expiry return</p>
+      <div class="grid g3">
+        <div><label>Can be returned near expiry? <span class="tag t-new">new</span></label><div class="in new">Yes <span class="car">&#9662;</span></div></div>
+        <div><label>Months before expiry (alert) <span class="tag t-new">new</span></label><div class="in new">3</div></div>
+      </div>
+      <p class="sec" style="margin-top:16px">MRP</p>
+      <div class="grid g3">
+        <div><label>MRP per strip <span class="tag t-new">new</span></label><div class="in new">10.00</div></div>
+        <div><label>MRP per piece <span class="tag t-auto">auto</span></label><div class="in lock">0.67</div></div>
+      </div>
+    </div>
+    <div class="totals"><table>
+      <tr><td>Number of products</td><td class="n">3</td></tr>
+      <tr><td>Total quantity (paid only)</td><td class="n">350</td></tr>
+      <tr><td>Total quantity (paid + bonus)</td><td class="n">365</td></tr>
+      <tr><td>Total (before discount)</td><td class="n">Rs 9,200.00</td></tr>
+      <tr><td>Bill discount (staff type, from the supplier bill)</td><td class="n"><span class="cell">- Rs 100.00</span></td></tr>
+      <tr><td>Total (before VAT)</td><td class="n">Rs 9,100.00</td></tr>
+      <tr><td>VAT 13%</td><td class="n">Rs 1,183.00</td></tr>
+      <tr class="big"><td>Grand total</td><td class="n">Rs 10,283.00</td></tr>
+    </table></div>
+  </div>
+  <div class="note"><b>When staff click Submit:</b> stock goes up by the <b>total received</b> (110, 55 and 200). For lines marked <b>Expiry return = Yes</b>, the purchaser gets a notification the given number of months before the expiry date (batch B-101: on 30-03-2027).<br>
+  <b>Bonus cost:</b> Medomol 800 paid for 110 units, so each unit counts as Rs 7.27 in stock value.</div>
+</div>
+
+<!-- ============ PURCHASE INVOICE ============ -->
+<div class="page" id="pi">
+  <div class="flow"><span>Purchase Order</span> → <span>Receipt</span> → <span class="cur">Invoice</span> → <span>Payment</span></div>
+  <div class="head">
+    <h1>ACC-PINV-2026-00004</h1><span class="pill p-amber">Pending Approval</span>
+    <div class="spacer"></div>
+    <button class="btn">Save</button><button class="btn pri">Approve (posts to accounts)</button>
+  </div>
+
+  <div class="card">
+    <p class="sec">Supplier and bill</p>
+    <div class="grid g4">
+      <div><label>Supplier <span class="tag t-auto">auto</span></label><div class="in lock">ABC Pharma Distributors</div></div>
+      <div><label>PAN <span class="tag t-auto">auto</span></label><div class="in lock">601234567</div></div>
+      <div><label>Phone <span class="tag t-auto">auto</span></label><div class="in lock">9801234567</div></div>
+      <div><label>DDA no. <span class="tag t-auto">auto</span></label><div class="in lock new">DDA-4521</div></div>
+      <div><label>Invoice number (supplier's bill)</label><div class="in">INV-8841</div></div>
+      <div><label>Invoice date</label><div class="in">09-12-2026</div></div>
+      <div><label>Receipt (GRN) <span class="tag t-auto">auto</span></label><div class="in lock">GRN-2026-00007</div></div>
+      <div><label>Created by <span class="tag t-auto">auto</span></label><div class="in lock">Accounts Clerk</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="sec">Products (copied from the receipt, locked)</p>
+    <div class="tablewrap"><table style="min-width:1200px">
+      <tr><th>#</th><th>Product</th><th>Generic name</th><th>Manufacturer</th><th>Batch</th><th>Expiry</th><th class="n">Paid qty</th><th class="n">Bonus</th><th class="n">Total</th><th class="n">Rate</th><th class="n">Rate with bonus</th><th class="n">Discount share</th><th class="n">Amount</th></tr>
+      <tr><td>1</td><td><span class="cell lock">Medomol 500</span></td><td><span class="cell lock">Tab Paracetamol 500 mg</span></td><td><span class="cell lock">Maker A</span></td><td><span class="cell lock">B-101</span></td><td><span class="cell lock">30-06-2027</span></td><td class="n">100</td><td class="n">10</td><td class="n">110</td><td class="n">8.00</td><td class="n">7.27</td><td class="n">-16.00</td><td class="n">784.00</td></tr>
+      <tr><td>2</td><td><span class="cell lock">Amoxil 500</span></td><td><span class="cell lock">Cap Amoxicillin 500 mg</span></td><td><span class="cell lock">Maker B</span></td><td><span class="cell lock">AX-77</span></td><td><span class="cell lock">31-12-2027</span></td><td class="n">50</td><td class="n">5</td><td class="n">55</td><td class="n">120.00</td><td class="n">109.09</td><td class="n">-120.00</td><td class="n">5,880.00</td></tr>
+      <tr><td>3</td><td><span class="cell lock">Cetzine 10</span></td><td><span class="cell lock">Tab Cetirizine 10 mg</span></td><td><span class="cell lock">Maker A</span></td><td><span class="cell lock">CZ-12</span></td><td><span class="cell lock">31-03-2027</span></td><td class="n">200</td><td class="n">0</td><td class="n">200</td><td class="n">12.00</td><td class="n">12.00</td><td class="n">-48.00</td><td class="n">2,352.00</td></tr>
+    </table></div>
+    <div class="hint" style="margin-top:8px">Stock is <b>not</b> added here. "Update Stock" is switched off and hidden. If a number is wrong, fix it on the receipt.</div>
+  </div>
+
+  <div class="card">
+    <p class="sec">Money and payment</p>
+    <div class="grid g4" style="margin-bottom:16px">
+      <div><label>Total bill amount</label><div class="in lock">9,200.00</div></div>
+      <div><label>Discount amount</label><div class="in">184.00</div><div class="hint">2%. Spread over the lines automatically.</div></div>
+      <div><label>VAT 13% <span class="tag t-auto">auto</span></label><div class="in lock">1,172.08</div></div>
+      <div><label>Net total (to pay) <span class="tag t-auto">auto</span></label><div class="in lock"><b>10,188.08</b></div></div>
+      <div><label>Payment type</label><div class="in">Credit <span class="car">▼ Credit / Cash / Partial</span></div></div>
+      <div><label>Payment term</label><div class="in">30 days <span class="car">▼</span></div></div>
+      <div><label>Payment procedure (mode) <span class="tag t-new">new</span></label><div class="in new">Bank Transfer <span class="car">▼</span></div><div class="hint">Cash, Cheque, Bank Transfer, Mobile Banking, E-wallet</div></div>
+      <div><label>Due date <span class="tag t-auto">auto</span></label><div class="in lock">08-01-2027</div></div>
+    </div>
+    <div class="totals" style="margin-top:0"><table>
+      <tr><td>Total (before discount)</td><td class="n">Rs 9,200.00</td></tr>
+      <tr><td>Discount</td><td class="n">- Rs 184.00</td></tr>
+      <tr><td>Net before VAT</td><td class="n">Rs 9,016.00</td></tr>
+      <tr><td>VAT 13%</td><td class="n">Rs 1,172.08</td></tr>
+      <tr class="big"><td>Net total</td><td class="n">Rs 10,188.08</td></tr>
+    </table></div>
+  </div>
+  <div class="note"><b>Before approving</b>, the accounts approver checks that this total matches the paper bill, and that the quantities match the order and the receipt. The approver should be a different person from the one who created the invoice. After approval the invoice is final and the amount appears under what you owe the supplier.</div>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+      document.querySelectorAll('.page').forEach(function(x){x.classList.remove('on')});
+      b.classList.add('on');
+      document.getElementById(b.dataset.t).classList.add('on');
+      window.scrollTo(0,0);
+    });
+  });
+</script>
+</body>
+</html>

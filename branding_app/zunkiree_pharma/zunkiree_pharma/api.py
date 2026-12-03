@@ -1,0 +1,51 @@
+"""Branding only. Reads the brand values (name, logo, tile_logo) from brand.json, which is a copy of the project's scripts/brand.json made at image build time."""
+import json
+import os
+
+import frappe
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSET = "/assets/zunkiree_pharma/images/"
+OUR_APP = "erpnext"  # the app whose dock (Setup, Accounts, Selling, ...) we keep; it is shown as the product
+
+
+def brand():
+    with open(os.path.join(HERE, "brand.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def asset_url(path):
+    return ASSET + os.path.basename(path)
+
+
+def filter_apps(apps):
+    """Only the product's own entry, retitled and with the tile logo. Other apps (Framework, ...) are dropped."""
+    b = brand()
+    return [{**a, "title": b["name"], "logo": asset_url(b["tile_logo"])} for a in apps or [] if a.get("name") == OUR_APP]
+
+
+def rebrand_app_data(app_data):
+    """The boot data behind the apps screen and the left rail: the product entry gets the brand title and Z logo (its dock is untouched);
+    every other app leaves the apps screen but stays in the list, so things that look an app up by name still work."""
+    b = brand()
+    for a in app_data or []:
+        if a.get("app_name") == OUR_APP:
+            a["app_title"] = b["name"]
+            a["app_logo_url"] = asset_url(b["tile_logo"])
+            a["on_apps_screen"] = True
+        else:
+            a["on_apps_screen"] = False
+    return app_data
+
+
+def extend_bootinfo(bootinfo):
+    b = brand()
+    bootinfo["app_data"] = rebrand_app_data(bootinfo.get("app_data"))
+    bootinfo["zunkiree_brand"] = {"name": b["name"], "tile_logo": asset_url(b["tile_logo"])}
+
+
+@frappe.whitelist()
+def get_apps():
+    import frappe.apps
+
+    return filter_apps(frappe.apps.get_apps())

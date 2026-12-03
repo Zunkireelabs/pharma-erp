@@ -1,0 +1,24 @@
+# Zunkiree Pharma image: ERPNext v16.61.0 + the branding app + a working PDF path.
+# Build (from the project root):  python3 -I scripts/build_branding_image.py     (build context = branding_app/)
+FROM frappe/erpnext:v16.61.0
+
+# Fonts: Liberation Mono is metric-compatible with Courier New, so the PDF of the bill looks like the on-screen bill.
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends fonts-liberation fontconfig \
+ && fc-cache -f \
+ && rm -rf /var/lib/apt/lists/*
+USER frappe
+
+# The branding app (hooks only; no site access at build time). Its files are static (css, js, svg): no bundle to build. Like ERPNext's own
+# assets they are served from /home/frappe/frappe-bench/assets (the live `sites` volume links to it), so link the app's public folder there.
+COPY --chown=frappe:root zunkiree_pharma /home/frappe/frappe-bench/apps/zunkiree_pharma
+RUN cd /home/frappe/frappe-bench \
+ && uv pip install --python env/bin/python -e apps/zunkiree_pharma \
+ && ln -s /home/frappe/frappe-bench/apps/zunkiree_pharma/zunkiree_pharma/public /home/frappe/frappe-bench/assets/zunkiree_pharma
+
+# Get PDF: Frappe looks for chromium/chrome-linux/headless_shell and otherwise DOWNLOADS a Chromium that cannot start in this container
+# ("Chromium took too long to start"). Put a launcher there that runs the system chromium-headless-shell (already in the base image).
+RUN mkdir -p /home/frappe/frappe-bench/chromium/chrome-linux \
+ && printf '#!/bin/sh\nexec /usr/bin/chromium-headless-shell "$@"\n' > /home/frappe/frappe-bench/chromium/chrome-linux/headless_shell \
+ && chmod 755 /home/frappe/frappe-bench/chromium/chrome-linux/headless_shell

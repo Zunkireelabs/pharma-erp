@@ -1,0 +1,18 @@
+# Not for the repo: screenshots, backups, local state, secrets
+temp-ss/
+*.png
+!branding_app/**/*.png
+!assets/**/*.png
+__pycache__/
+*.pyc
+.env
+*.env
+!frappe_docker/example.env
+scripts/.verify.lock
+scripts/.s9_state.json
+*.log
+*.sql
+*.sql.gz
+*.tar
+*.tgz
+.DS_Store

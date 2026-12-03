@@ -1,0 +1,45 @@
+REFERENCE: the user's current InvenTree bill (shop details removed: see SHOP_* in .env), copied by the lead on 2026-12-03 from the screenshots
+"Screenshot 2026-12-03 at 07.35.03.png" and "... at 00.29.07.png" (both no longer in temp-ss). This is the target layout for Task 8.
+Look: monospaced (Courier-like), black on white, dashed lines (-----) above and below the table and above the policy.
+
+                    <SHOP_NAME>                            <- shop name, bold, centred, larger
+        <SHOP_ADDRESS>                                     <- address, centred
+     DDA No: <SHOP_DDA> , PAN: <SHOP_PAN>                  <- centred
+              Phone: <SHOP_PHONE>                          <- centred
+                        INVOICE                            <- bold, centred
+
+Invoice No. : BILL-00008                 Date (B.S.) : 2083/08/17     <- left: invoice no; right block, right aligned
+                                         Date (A.D.) : 03-12-2026        (A.D. is DD-MM-YYYY)
+                                                Time : 07:34:06 AM       (12-hour with AM/PM)
+                                              Branch : Main Branch
+                                        Payment Mode : Cash
+[Only when a real customer is picked (earlier sample bill 00.29.07):
+ Name : WWE
+ Add  : WWW
+ Contact : 1234567890
+ Prescribed by: <doctor, optional>]
+------------------------------------------------------------------------
+Sn.  Particular        Batch     Expiry        Qty    Rate   Amount     <- header bold
+------------------------------------------------------------------------
+1.   DEVOMINE 25MG     DVT0725   11/2028        10    5.00    50.00     <- Expiry is MM/YYYY; Particular = Item Name
+------------------------------------------------------------------------
+                                              TOTAL :   50.00
+                                           DISCOUNT :    0.00
+                                           ROUNDING :    0.00
+                                         ----------
+                                         NET AMOUNT :   50.00          <- NET AMOUNT bold, dashed lines above and below the number
+                                         ----------
+CUSTOMER COPY                                                          <- bold
+In Words : RUPEES FIFTY ONLY.
+------------------------------------------------------------------------
+Return & Refund Policy: The original bill is mandatory for all eligible returns or refunds within 15 days of purchase. Cold chain medicines are non-returnable and non-exchangeable.
+E. & O. E.
+
+                                          Dispensed By : nexadmin      <- right aligned
+Received By : ____________                    Printed : 7:34:09 AM     <- left: Received By line; right: Printed time
+
+Earlier sample (00.29.07) in words: "RUPEES ONE HUNDRED NINETY TWO ONLY." for 192.00; its dates 2083/07/16 = 02-11-2026.
+Lead's additions to this layout (user decisions): one "VAT 13%" row between DISCOUNT and ROUNDING; a "Remark:" line (only if typed)
+above the policy; a "Prescribed by" line (only if a doctor is picked); Paid and Balance rows only on credit or part-paid bills;
+customer lines only when the customer is not Walk-in.
+Return policy wording above is the user's real sample wording (15 days). Use it exactly in the Terms and Conditions record.

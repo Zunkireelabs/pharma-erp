@@ -1,0 +1,26 @@
+# Zunkiree Pharma: all Frappe services use the custom image (ERPNext + the branding app + working Get PDF).
+# Tag -2 (2026-12-03): -1 plus the Z logo everywhere, the tile name on two lines and no Flow button. The previous tag zunkiree/pharma:v16.61.0-1 stays in Docker:
+# to go back to it, change the tag below to v16.61.0-1 (the app stays installed, so no uninstall is needed for that step) and run the `up -d` command.
+# Use TOGETHER with the other two files (the POS patch mount stays outside the image):
+#   docker compose -p pharma-erp -f frappe_docker/pwd.yml -f frappe_docker/pos-patch.override.yml -f frappe_docker/branding-app.override.yml up -d
+# ROLLBACK (one command, then uninstall the app on the site): drop this file from the command above and run
+#   docker compose -p pharma-erp -f frappe_docker/pwd.yml -f frappe_docker/pos-patch.override.yml up -d --force-recreate backend frontend scheduler queue-short queue-long websocket configurator
+#   docker exec pharma-erp-backend-1 bench --site frontend uninstall-app zunkiree_pharma --yes   (run this BEFORE switching the image back)
+# NOT applied yet: this file is only checked (docker compose config) until the user agrees to the switch.
+services:
+  backend:
+    image: zunkiree/pharma:v16.61.0-2
+  configurator:
+    image: zunkiree/pharma:v16.61.0-2
+  create-site:
+    image: zunkiree/pharma:v16.61.0-2
+  frontend:
+    image: zunkiree/pharma:v16.61.0-2
+  queue-long:
+    image: zunkiree/pharma:v16.61.0-2
+  queue-short:
+    image: zunkiree/pharma:v16.61.0-2
+  scheduler:
+    image: zunkiree/pharma:v16.61.0-2
+  websocket:
+    image: zunkiree/pharma:v16.61.0-2

@@ -1,0 +1,10 @@
+# Zunkiree Pharma: mounts the patched POS screen file over the original, in both containers.
+# Used together with pwd.yml:  python3 -I scripts/apply_pos_patch.py
+# Paths are relative to this folder (frappe_docker/). Generated name must match assets.json.
+services:
+  backend:
+    volumes:
+      - ../scripts/pos_patch/point-of-sale.bundle.patched.js:/home/frappe/frappe-bench/apps/erpnext/erpnext/public/dist/js/point-of-sale.bundle.PFZVMG5J.js:ro
+  frontend:
+    volumes:
+      - ../scripts/pos_patch/point-of-sale.bundle.patched.js:/home/frappe/frappe-bench/apps/erpnext/erpnext/public/dist/js/point-of-sale.bundle.PFZVMG5J.js:ro
