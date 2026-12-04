@@ -76,7 +76,9 @@ jobs:
               echo "No running site found — skipping backup (expected on the first deploy only)"
             fi
 
-            docker compose up -d --build --remove-orphans
+            # Build the image ONCE (only backend has build:), then start everything from it
+            docker compose build backend
+            docker compose up -d --remove-orphans
 
             # Wait for the one-time site creation step (instant after the first deploy)
             CREATE_SITE_EXIT=$(docker wait "$(docker compose ps -aq create-site)")

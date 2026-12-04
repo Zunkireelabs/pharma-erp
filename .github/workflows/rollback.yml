@@ -48,7 +48,8 @@ jobs:
 
             git fetch origin
             git checkout ${{ inputs.commit_sha }}
-            docker compose -f "$COMPOSE_FILE" up -d --build --remove-orphans
+            docker compose -f "$COMPOSE_FILE" build backend
+            docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 
             # NOTE: this rolls back the CODE only. The database stays as it is.
             # If the bad deploy broke data, restore a backup by hand (backups are in
