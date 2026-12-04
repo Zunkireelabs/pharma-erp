@@ -64,6 +64,8 @@ services:
           echo "Site frontend already exists, skipping creation";
         else
           bench new-site --mariadb-user-host-login-scope='%' --admin-password=$$ERP_ADMIN_PASSWORD --db-root-username=root --db-root-password=$$DB_ROOT_PASSWORD --install-app erpnext --set-default frontend;
+          # a new site starts with the scheduler OFF (no background jobs): switch it on once
+          bench --site frontend enable-scheduler;
         fi;
     environment:
       ERP_ADMIN_PASSWORD: ${PROD_ERP_ADMIN_PASSWORD}

@@ -1,5 +1,5 @@
-/* Replaces the ERPNext logo picture wherever it is drawn (left rail, app switcher) with the Z logo. */
-img[src*="erpnext-logo"] { content: url("/assets/zunkiree_pharma/images/logo-z-blue.svg"); }
+/* Replaces the ERPNext logo picture wherever it is drawn (left rail, app switcher) with the shop's logo (the same file as the favicon). */
+img[src*="erpnext-logo"] { content: url("/assets/zunkiree_pharma/images/logo-main.png"); }
 
 /* Apps-screen tile name: let "Zunkiree Pharma" wrap onto two lines instead of being cut to "Zunkiree Ph...". Stronger than the page's own
    rule ("body.desktop-page .icon-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }"). */
@@ -8,3 +8,6 @@ body.desktop-page .desktop-icon .icon-title { white-space: normal !important; ov
 /* The unused "Flow" button of the navigation bar (dock and sidebar versions). Frappe draws it for anyone who may read Flow Session,
    which Administrator always may, so a permission cannot remove it. */
 .dock-item[aria-label="Flow"], .sidebar-flow, .sidebar-item-container .sidebar-flow { display: none !important; }
+
+/* The "arrange navigation" list also shows the switched-off rows (Manufacturing, Projects, Quality, CRM, Support); a retailer's staff do not need them. */
+.ws-arrangement-item.ws-item-hidden { display: none !important; }

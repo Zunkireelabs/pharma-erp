@@ -15,7 +15,36 @@
     try { if (window.flow && typeof window.flow.toggle === "function") { window.flow.toggle = function () {}; } } catch (e) {}
   }
   noFlow(); setInterval(noFlow, 2000);
-  document.addEventListener("DOMContentLoaded", patch);
-  window.addEventListener("load", patch);
-  new MutationObserver(patch).observe(document.documentElement, { childList: true, subtree: true });
+  // The user's own home: the POS screen for a counter person (Sales User who is not a System Manager), Setup Home for everyone else.
+  const HOME = "/desk/setup/home", POS = "/desk/selling/point-of-sale";
+  function homeFor(roles) { return roles.includes("Sales User") && !roles.includes("System Manager") ? POS : HOME; }
+  // Where to send a visitor who has just opened the site: only the apps screen (/ or /desk, a single useless tile) is replaced; any other page is left alone.
+  function landing(path, roles) {
+    if (!roles || !roles.length) return "";
+    const p = String(path).replace(/\/+$/, "");
+    return p === "/desk" || p === "" ? homeFor(roles) : "";
+  }
+  window.zkBrand = { landing: landing, homeFor: homeFor };
+  function rolesNow() {
+    const f = window.frappe;
+    return (f && ((f.boot && f.boot.user && f.boot.user.roles) || f.user_roles)) || [];
+  }
+  // The roles may not be filled in yet when the page has just loaded, so look again for a few seconds.
+  function openOnHome() {
+    let tries = 0;
+    const t = setInterval(function () {
+      const to = landing(window.location.pathname, rolesNow());
+      if (to) { clearInterval(t); window.location.replace(to); }
+      else if (++tries > 40 || ["", "/desk"].indexOf(window.location.pathname.replace(/\/+$/, "")) < 0) { clearInterval(t); }
+    }, 250);
+  }
+  openOnHome();
+  // The Z logo (the dock's "shell-header" link) normally opens the apps screen (/desk): send it to the user's own home instead.
+  document.addEventListener("click", function (e) {
+    const a = e.target && e.target.closest && e.target.closest("a.shell-header");
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.location.assign(homeFor(rolesNow()));
+  }, true);
 })();

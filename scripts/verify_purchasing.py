@@ -70,15 +70,15 @@ def test_fields_exist():
 
 def test_receipt_grid():
     cols = [f["fieldname"] for f in meta("Purchase Receipt Item")["fields"] if f.get("in_list_view")]
-    want = ["item_code", "item_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bill_rate", "custom_mrp_strip", "uom", "amount"]
-    check("receipt table shows exactly the 9 columns (Item Code, Item Name = generic name, batch, expiry, qty, rate, MRP per unit bought, unit, amount)", sorted(cols) == sorted(want), str(cols))
+    want = ["item_code", "item_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]
+    check("receipt table shows exactly the 10 columns the user chose (Item Code, Item Name, batch, expiry, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse; MRP and shelf are in the pop-up)", sorted(cols) == sorted(want), str(cols))
 
 
 def test_order_grid():
     fields = meta("Purchase Order Item")["fields"]
     cols = [f["fieldname"] for f in fields if f.get("in_list_view")]
-    want = ["item_code", "item_name", "manufacturer", "schedule_date", "qty", "rate", "amount", "uom", "conversion_factor"]
-    check("order table shows exactly: Item Code, Item Name, Manufacturer, Required By, Qty, Rate, Amount, unit, pieces per unit", sorted(cols) == sorted(want), str(cols))
+    want = ["item_code", "item_name", "manufacturer", "qty", "rate", "amount", "uom"]
+    check("order table shows exactly: Item Code, Item Name, Manufacturer, Qty, Unit, Rate, Amount (pieces per unit is in the pop-up; no Required By or Target Warehouse column; the user, 2026-12-04)", sorted(cols) == sorted(want), str(cols))
     lab = next(x for x in fields if x["fieldname"] == "item_code").get("label")
     check("order table first column is labelled Item Code", lab == "Item Code", str(lab))
 

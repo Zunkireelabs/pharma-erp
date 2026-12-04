@@ -673,14 +673,6 @@
    "Company-custom_shop_name"
   ],
   [
-   "Item Price",
-   "64mfekeuje"
-  ],
-  [
-   "Item Price",
-   "64qnhmngld"
-  ],
-  [
    "File",
    "bcccfeb99f"
   ],
@@ -691,6 +683,58 @@
   [
    "Dock",
    "bmhas2ou89"
+  ],
+  [
+   "Custom Sidebar",
+   "fsmkccvi8g"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-warehouse-label"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Receipt checks"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Order checks"
+  ],
+  [
+   "Client Script",
+   "TEST-Purchase Invoice checks"
+  ],
+  [
+   "Report",
+   "TEST-Missing purchase details"
+  ],
+  [
+   "File",
+   "2a5c8d6ac2"
+  ],
+  [
+   "File",
+   "4a858ca0bf"
+  ],
+  [
+   "Dock",
+   "9i03kha7uv"
+  ],
+  [
+   "Item Price",
+   "cn57euflms"
+  ],
+  [
+   "Item Price",
+   "cn6psa31br"
+  ],
+  [
+   "File",
+   "86e2b0d30c"
+  ],
+  [
+   "Dock",
+   "ha0dj9072a"
   ]
  ],
  "restore": [
@@ -1380,6 +1424,24 @@
    "BG Mall-Billing",
    "address_line2",
    null
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_bonus_qty",
+   "in_list_view",
+   0
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_shelf_no",
+   "in_list_view",
+   0
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt Item-custom_bill_rate",
+   "label",
+   "Rate (as on supplier bill)"
   ]
  ],
  "reset_perms": [

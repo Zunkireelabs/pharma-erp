@@ -23,19 +23,21 @@ def _set(doctype, fields):
 
 
 def ensure_logo(logo_rel):
-    """Uploads the SVG as a public File and returns its URL. Same name and same content: reused; changed content: replaced."""
-    svg = open(os.path.join(ROOT, logo_rel), encoding="utf-8").read()
+    """Uploads the logo (SVG or PNG: any image, as bytes) as a public File and returns its URL. Same name and same bytes: reused; changed bytes: replaced.
+    A PNG (not an SVG wrapper) because every browser accepts a PNG favicon, e-mail programs block SVG, and Frappe serves it as image/png."""
+    import base64
+    data = open(os.path.join(ROOT, logo_rel), "rb").read()
     fname = "zunkiree-" + os.path.basename(logo_rel)
     for f in erp.get("File", fields=["name", "file_url"], filters=[["file_name", "=", fname], ["is_private", "=", 0]])["data"]:
         try:
-            same = urllib.request.urlopen(erp.BASE + f["file_url"], timeout=20).read().decode("utf-8") == svg
+            same = urllib.request.urlopen(erp.BASE + f["file_url"], timeout=20).read() == data
         except Exception:
             same = False
         if same:
             ss.manifest_add("File", f["name"])
             return f["file_url"]
         erp.call("DELETE", "/api/resource/File/" + f["name"])
-    r = erp.create("File", {"file_name": fname, "content": svg, "is_private": 0})
+    r = erp.create("File", {"file_name": fname, "content": base64.b64encode(data).decode("ascii"), "decode": 1, "is_private": 0})
     assert "_error" not in r, r
     ss.manifest_add("File", r["data"]["name"])
     return r["data"]["file_url"]
@@ -118,6 +120,22 @@ def add_manufacturer_links():
             ss.manifest_add("Custom Sidebar", r["data"]["name"])
 
 
+def hide_integrations_sidebar():
+    """Setup sidebar: the 'Integrations' heading and its 7 links (call logs, telephony, code lists) mean nothing to a pharmacy, so they are hidden for
+    everyone with a Custom Sidebar layer (nothing deleted; undo removes the layer)."""
+    rows = [{"type": "Section Break", "label": "Integrations", "hidden": 1}] + [
+        {"type": "Link", "label": n, "link_type": "DocType", "link_to": n, "hidden": 1}
+        for n in ("Incoming Call Settings", "Voice Call Settings", "Call Log", "Telephony Call Type", "Communication Medium", "Code List", "Common Code")]
+    ex = erp.get("Custom Sidebar", fields=["name"], filters=[["module", "=", "Setup"], ["user", "=", ""]])["data"]
+    if ex:
+        r = erp.update("Custom Sidebar", ex[0]["name"], {"sidebar_items": rows})
+    else:
+        r = erp.create("Custom Sidebar", {"module": "Setup", "user": "", "sidebar_items": rows})
+        if "_error" not in r:
+            ss.manifest_add("Custom Sidebar", r["data"]["name"])
+    assert "_error" not in r, r
+
+
 def hide_item_manufacturing_tab():
     """The Item form's 'Manufacturing' tab (BOM, subcontracting, 'include in manufacturing') is hidden. Its one useful field for a retailer, the Manufacturer
     Part No., is moved next to the Manufacturer on the Details tab (field order Property Setter; old order kept in the manifest). The Manufacturer field
@@ -184,6 +202,7 @@ def apply(brand_path=BRAND):
     hide_manufacturing_module()
     add_manufacturer_links()
     hide_item_manufacturing_tab()
+    hide_integrations_sidebar()
     setup_manufacturer_access()
     return url
 

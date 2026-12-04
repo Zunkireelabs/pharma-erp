@@ -1,4 +1,4 @@
-"""Builds the Zunkiree Pharma image zunkiree/pharma:v16.61.0-2 (ERPNext + branding app + working Get PDF). BUILD ONLY: it does not touch the running stack.
+"""Builds the Zunkiree Pharma image zunkiree/pharma:v16.61.0-9 (ERPNext + branding app + working Get PDF). BUILD ONLY: it does not touch the running stack.
   python3 -I scripts/build_branding_image.py
 1. copies the single-source brand files (scripts/brand.json, assets/logo-*.svg) into the app, 2. checks free disk (stops under 3 GB), 3. docker build,
 4. prints the image size and the disk before and after."""
@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 APP = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP, "zunkiree_pharma")
-IMAGE = "zunkiree/pharma:v16.61.0-2"
+IMAGE = "zunkiree/pharma:v16.61.0-9"
 
 
 def free_gb():
@@ -17,10 +17,19 @@ def free_gb():
 
 
 def sync_brand_files():
-    shutil.copyfile(os.path.join(HERE, "brand.json"), os.path.join(PKG, "brand.json"))
-    shutil.copyfile(os.path.join(ROOT, "assets", "logo-z-blue.svg"), os.path.join(PKG, "public", "images", "logo-z-blue.svg"))
+    """brand.json and the logo file(s) it names (logo and tile_logo; today the same PNG) are copied into the app under their own file names; nothing else stays
+    in public/images (the app's api.py builds /assets/zunkiree_pharma/images/<file name> from brand.json)."""
     import json
-    shutil.copyfile(os.path.join(ROOT, json.load(open(os.path.join(HERE, "brand.json")))["logo"]), os.path.join(PKG, "public", "images", "logo.svg"))
+    shutil.copyfile(os.path.join(HERE, "brand.json"), os.path.join(PKG, "brand.json"))
+    brand = json.load(open(os.path.join(HERE, "brand.json")))
+    images = os.path.join(PKG, "public", "images")
+    os.makedirs(images, exist_ok=True)
+    wanted = {os.path.basename(brand[k]): brand[k] for k in ("logo", "tile_logo")}
+    for old in os.listdir(images):
+        if old not in wanted:
+            os.remove(os.path.join(images, old))
+    for name, rel in wanted.items():
+        shutil.copyfile(os.path.join(ROOT, rel), os.path.join(images, name))
 
 
 if __name__ == "__main__":

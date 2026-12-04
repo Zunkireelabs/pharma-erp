@@ -102,6 +102,8 @@ jobs:
             fi
             docker compose exec -T backend bench --site frontend set-config host_name "https://${{ vars.PROD_DOMAIN }}"
             docker compose exec -T backend bench --site frontend migrate
+            # the live site was created before this line existed and a new site starts with the scheduler OFF: switch it on (safe to repeat)
+            docker compose exec -T backend bench --site frontend enable-scheduler
             docker compose exec -T backend bench --site frontend clear-cache
 
             echo "Waiting for container to be healthy..."
