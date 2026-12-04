@@ -100,6 +100,8 @@ jobs:
               STATUS=$(docker inspect --format='{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null || echo "unknown")
               if [ "$STATUS" = "healthy" ]; then
                 echo "Container is healthy!"
+                # Remove the old untagged image left by this rebuild (this project only; never a plain system prune)
+                docker image prune -f --filter "label=com.docker.compose.project=pharma-erp-prod"
                 exit 0
               fi
               echo "Attempt $i/30: Status is $STATUS, waiting..."

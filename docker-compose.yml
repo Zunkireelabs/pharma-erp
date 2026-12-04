@@ -3,6 +3,7 @@
 # Local testing still uses frappe_docker/pwd.yml.
 # Values come from the .env file written by the deploy workflow.
 # NEVER run `docker compose down -v`: it deletes the pharmacy's database.
+# Memory limits are set by infra (Kangchenjunga has little spare RAM). Don't raise them without checking with infra.
 
 name: pharma-erp-prod   # Kangchenjunga: compose project name = folder name
 
@@ -28,6 +29,10 @@ x-after-configurator: &after_configurator
 services:
   configurator:
     <<: *erp
+    deploy:
+      resources:
+        limits:
+          memory: 256M
     restart: "no"
     entrypoint: ["bash", "-c"]
     command:
@@ -46,6 +51,10 @@ services:
   # Runs on every deploy but only creates the site the first time.
   create-site:
     <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
     restart: "no"
     entrypoint: ["bash", "-c"]
     command:
@@ -64,11 +73,19 @@ services:
 
   backend:
     <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 768M
     environment:
       FORWARDED_ALLOW_IPS: "*"   # only reachable on the private erp network
 
   frontend:
     <<: *erp
+    deploy:
+      resources:
+        limits:
+          memory: 128M
     container_name: pharma-erp-prod
     networks:
       - erp
@@ -113,22 +130,42 @@ services:
 
   websocket:
     <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 192M
     command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
 
   queue-short:
     <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     command: ["bench", "worker", "--queue", "short,default"]
 
   queue-long:
     <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     command: ["bench", "worker", "--queue", "long,default,short"]
 
   scheduler:
     <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
     command: ["bench", "schedule"]
 
   db:
     image: mariadb:11.8
+    deploy:
+      resources:
+        limits:
+          memory: 768M
     restart: unless-stopped
     networks:
       - erp
@@ -150,12 +187,20 @@ services:
 
   redis-cache:
     image: redis:6.2-alpine
+    deploy:
+      resources:
+        limits:
+          memory: 256M
     restart: unless-stopped
     networks:
       - erp
 
   redis-queue:
     image: redis:6.2-alpine
+    deploy:
+      resources:
+        limits:
+          memory: 128M
     restart: unless-stopped
     networks:
       - erp
