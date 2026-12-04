@@ -76,6 +76,14 @@ jobs:
               echo "No running site found — skipping backup (expected on the first deploy only)"
             fi
 
+            # Disk guard: the ERPNext image needs ~8 GB to unpack. Stop before building if the server is low on space.
+            FREE_GB=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
+            if [ "$FREE_GB" -lt 15 ]; then
+              echo "ERROR: only ${FREE_GB} GB free on the server (need 15). Ask infra to free space. No containers were changed."
+              exit 1
+            fi
+            echo "Disk OK: ${FREE_GB} GB free"
+
             # Build the image ONCE (only backend has build:), then start everything from it
             docker compose build backend
             docker compose up -d --remove-orphans
