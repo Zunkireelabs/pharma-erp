@@ -126,6 +126,8 @@ def setup_grids() -> None:
         if dt != "Purchase Receipt Item":  # receipt table: 8 columns (Task 22)
             ensure_property(dt, "conversion_factor", "in_list_view", 1)
     ensure_property("Purchase Order Item", "warehouse", "in_list_view", 0)
+    ensure_property("Purchase Order Item", "schedule_date", "in_list_view", 0)  # no Required By column on the order (user, 2026-12-04); still filled from the order's own date
+    ensure_property("Purchase Order Item", "from_warehouse", "in_list_view", 0)
     # Invoice table: show bill rate and bonus beside amount.
     ensure_property("Purchase Invoice Item", "rate", "in_list_view", 0)
     ensure_property("Purchase Invoice Item", "qty", "in_list_view", 0)

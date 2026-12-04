@@ -454,12 +454,12 @@ POS_ROUTE = "/desk/selling/point-of-sale"
 
 
 def setup_staff_landing() -> None:
-    """After login, counter staff (role Sales User) land on the POS screen instead of the apps screen (Role home page; old value kept).
-    Users who hold several roles get the home page of the first role that has one."""
+    """The Sales User role has NO home page of its own: it is the same for everyone who holds the role, so it also sent an admin or owner to POS.
+    The landing is decided in brand.js instead (counter staff -> POS, everyone else -> Setup Home). Earlier builds set it to the POS route: clear it (old value kept)."""
     role = erp.doc("Role", "Sales User")["data"]
-    if role.get("home_page") != POS_ROUTE:
+    if role.get("home_page"):
         manifest_restore("Role", "Sales User", "home_page", role.get("home_page"))
-        r = erp.update("Role", "Sales User", {"home_page": POS_ROUTE})
+        r = erp.update("Role", "Sales User", {"home_page": ""})
         assert "_error" not in r, r
 
 

@@ -459,6 +459,30 @@
   [
    "Property Setter",
    "Purchase Invoice Item-conversion_factor-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-schedule_date-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-from_warehouse-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-uom-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-uom-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-uom-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-qty-label"
   ]
  ],
  "restore": [

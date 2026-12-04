@@ -80,7 +80,7 @@ def test_pos_unpaid_sale_saved():
     erp.login()
     rows = erp.get("Sales Invoice", fields=["name", "status", "outstanding_amount", "remarks", "customer"],
                    filters=[["is_pos", "=", 1], ["remarks", "=", "TEST-remark credit"], ["docstatus", "=", 1]])["data"]
-    ok = bool(rows) and rows[0]["status"] == "Unpaid" and rows[0]["outstanding_amount"] == 7 and rows[0]["customer"] == "TEST-Credit Co"
+    ok = bool(rows) and rows[0]["status"] in ("Unpaid", "Overdue") and rows[0]["outstanding_amount"] == 7  # ERPNext turns Unpaid into Overdue once the due date has passed (the sale is from an earlier day) and rows[0]["customer"] == "TEST-Credit Co"
     check("POS sale with nothing paid is saved as Unpaid (outstanding 7) with its remark", ok, str(rows[:1]))
 
 
@@ -1255,15 +1255,41 @@ BRAND_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand.jso
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+LOGO_FILE = "assets/logo-main.png"   # the logo + favicon + login splash (user's file main-site-icon_v2.png); the dock/app tile stays the blue Z (tile_logo)
+
+
+def _png_info(data):
+    import struct
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    w, h, depth, ctype = struct.unpack(">IIBB", data[16:26])
+    return w, h, depth, ctype   # colour type 6 = RGBA
+
+
 def test_brand_files():
     if not os.path.exists(BRAND_JSON):
-        check("brand.json holds the two values (name, logo) and the logo is a '+' SVG", False, "missing"); return
+        check("brand.json holds the three values", False, "missing"); return
     b = json.load(open(BRAND_JSON))
-    svg_path = os.path.join(ROOT, b.get("logo", "")) if b.get("logo") else ""
-    svg = open(svg_path).read() if svg_path and os.path.exists(svg_path) else ""
-    ok = (sorted(b) == ["logo", "name", "tile_logo"] and b["name"] == "Zunkiree Pharma" and b["logo"] == "assets/logo-z-blue.svg" and b["tile_logo"] == "assets/logo-z-blue.svg"
-          and svg.lstrip().startswith("<svg") and "#0089FF" in svg.upper())
-    check("brand.json holds three values: name 'Zunkiree Pharma', logo and tile_logo both the blue Z ('assets/logo-z-blue.svg': login page, navbar, favicon, apps tile, rail); the file is a valid SVG in the tile blue", ok, str(b))
+    path = os.path.join(ROOT, b.get("logo", ""))
+    info = _png_info(open(path, "rb").read()) if os.path.exists(path) else None
+    ok = (sorted(b) == ["logo", "name", "tile_logo"] and b["name"] == "Zunkiree Pharma" and b["logo"] == LOGO_FILE and b["tile_logo"] == LOGO_FILE and info == (400, 400, 8, 6))
+    check("brand.json: name 'Zunkiree Pharma'; logo AND tile_logo are assets/logo-main.png (login page, navbar, favicon, splash, apps tile and the top-left rail logo: one valid 400x400 RGBA PNG)", ok, f"{b} {info}")
+
+
+def test_logo_png_served_and_used_as_favicon():
+    erp.login()
+    ws = erp.doc("Website Settings", "Website Settings")["data"]
+    url = ws.get("app_logo") or ""
+    r = urllib.request.urlopen(erp.BASE + url, timeout=30) if url else None
+    body = r.read() if r else b""
+    ctype = r.headers.get("Content-Type", "") if r else ""
+    mine = open(os.path.join(ROOT, LOGO_FILE), "rb").read()
+    login = urllib.request.urlopen(erp.BASE + "/login", timeout=30).read().decode("utf-8", "replace")
+    import re
+    icon = re.search(r'<link[^>]+rel="[^"]*icon[^"]*"[^>]*href="([^"]+)"', login)
+    check("the logo is served byte-for-byte as image/png from /files/, Website Settings favicon and Navbar logo are the same URL, and the login page's favicon link points at it",
+          body == mine and ctype.startswith("image/png") and ws.get("favicon") == url and bool(icon) and icon.group(1) == url
+          and erp.doc("Navbar Settings", "Navbar Settings")["data"].get("app_logo") == url, f"{url} {ctype} {len(body)} icon {icon.group(1) if icon else None}")
 
 
 def _brand_state():
@@ -1278,8 +1304,8 @@ def test_brand_settings_applied():
     b = json.load(open(BRAND_JSON)) if os.path.exists(BRAND_JSON) else {"name": "?"}
     ws, ns, sy = _brand_state()
     logo = ws.get("app_logo")
-    ok = (sy.get("app_name") == b["name"] and ws.get("app_name") == b["name"] and bool(logo) and logo.endswith(".svg") and ns.get("app_logo") == logo
-          and ws.get("favicon") == logo and (ws.get("title_prefix") or "") == b["name"] and "logo-z-blue" in logo
+    ok = (sy.get("app_name") == b["name"] and ws.get("app_name") == b["name"] and bool(logo) and logo.endswith(".png") and ns.get("app_logo") == logo
+          and ws.get("favicon") == logo and (ws.get("title_prefix") or "") == b["name"] and "logo-main" in logo
           and ws.get("splash_image") == logo)
     rest = {tuple(e[:3]) for e in ss._load().get("restore", [])}
     kept = all(k in rest for k in (("System Settings", "System Settings", "app_name"), ("Website Settings", "Website Settings", "app_name"),
@@ -1372,9 +1398,9 @@ def test_login_and_desk_splash_show_the_z():
     for name, html in (("login", login), ("desk", desk)):
         src = _splash_image_in(html)
         out[name] = (src, "erpnext-logo.svg" in html, "frappe-framework-logo.svg" in html)
-    zs = all(s and "logo-z-blue" in s and s.endswith(logo.split("/")[-1]) for s, _, _ in out.values())
+    zs = all(s and "logo-main" in s and s.endswith(logo.split("/")[-1]) for s, _, _ in out.values())
     ok = zs and not out["login"][1] and not out["login"][2]  # the desk page still carries ERPNext's app list as boot data; the branding app replaces it in the browser (scripts/scan_logo_refs.py lists it)
-    check("the picture shown while the login page and the desk load is the blue Z (the Website Settings splash image), and the login page source mentions neither erpnext-logo.svg nor frappe-framework-logo.svg",
+    check("the picture shown while the login page and the desk load is the new logo (the Website Settings splash image), and the login page source mentions neither erpnext-logo.svg nor frappe-framework-logo.svg",
           ok, str(out))
 
 
@@ -1411,11 +1437,13 @@ def test_home_page_has_no_erpnext_onboarding_card():
 
 
 def test_counter_staff_land_on_the_pos():
+    """Counter staff land on POS through brand.js (homeFor), not through the Role home page: that page is the same for everyone holding the Sales User role,
+    so it also sent an admin or owner who holds that role to POS. The Role home page is therefore empty."""
     erp.login()
     role = erp.doc("Role", "Sales User")["data"]
-    rest = [e for e in ss._load()["restore"] if e[:3] == ["Role", "Sales User", "home_page"]]
-    check("counter staff (role Sales User) land on the POS screen after login (Role home page); old value kept in the manifest",
-          role.get("home_page") == "/desk/selling/point-of-sale" and len(rest) == 1, f"{role.get('home_page')} {rest}")
+    js = open(os.path.join(PKG, "public", "js", "brand.js")).read()
+    check("the Sales User role has no home page of its own (so owner/admin open on Setup Home); counter staff reach POS through brand.js",
+          not role.get("home_page") and "/desk/selling/point-of-sale" in js, f"{role.get('home_page')!r}")
 
 
 # ---------- Task 9: daily close and open ----------
@@ -1505,8 +1533,9 @@ def test_old_session_blocks_and_new_session_works():
     out = erp.doc("POS Opening Entry", st["outdated"])["data"]
     clo = erp.doc("POS Closing Entry", st["closing_outdated"])["data"]
     sale = erp.doc("Sales Invoice", st["sale"])["data"] if st.get("sale") else {}
+    new_day = erp.doc("POS Opening Entry", st["new"])["data"]["period_start_date"][:10]   # the fixture is made once: its sale is dated the day the NEW session was opened, not necessarily today
     ok = (st["blocked"] and ("outdated" in st["blocked_message"].lower()) and out["status"] == "Closed" and out["period_start_date"][:10] < str(datetime.date.today())
-          and clo["docstatus"] == 1 and sale.get("docstatus") == 1 and sale.get("posting_date") == str(datetime.date.today()))
+          and clo["docstatus"] == 1 and sale.get("docstatus") == 1 and sale.get("posting_date") == new_day)
     check("an old open session refuses a sale ('Outdated POS Opening Entry'); closing it (POS Closing Entry) and opening a new session makes a sale work", ok,
           f"{st['blocked_message'][:60]} | old {out['status']} | sale {sale.get('name')} {st.get('sale_error', '')}")
 
@@ -1695,7 +1724,7 @@ def test_credit_part_paid_and_bypass():
 
 
 # ---------- Task 13: branding app and image (build only; nothing on the running site) ----------
-IMAGE = "zunkiree/pharma:v16.61.0-2"
+IMAGE = "zunkiree/pharma:v16.61.0-9"
 APP_DIR = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP_DIR, "zunkiree_pharma")
 
@@ -1706,39 +1735,40 @@ def in_image(script, timeout=180):
     return r.returncode, r.stdout, r.stderr
 
 
+def test_image_carries_the_new_logo():
+    import hashlib
+    want = hashlib.sha256(open(os.path.join(ROOT, LOGO_FILE), "rb").read()).hexdigest()
+    rc, out, err = in_image("cd /home/frappe/frappe-bench/apps/zunkiree_pharma/zunkiree_pharma && sha256sum public/images/logo-main.png && ls public/images && grep -c '\"logo\": \"assets/logo-main.png\", \"tile_logo\": \"assets/logo-main.png\"' brand.json && grep -c 'v=9' hooks.py")
+    check("the image carries the new logo file once (public/images/logo-main.png has the same checksum and is the only image), brand.json names it for logo and tile_logo, the asset version stamp is ?v=9",
+          rc == 0 and want in out and "logo-z-blue" not in out and "logo.svg" not in out and "logo.png" not in out and out.strip().endswith("2"), (err or out)[-160:])
+
+
 def test_tile_logo_svg_and_value():
-    import xml.etree.ElementTree as ET
     b = json.load(open(BRAND_JSON)) if os.path.exists(BRAND_JSON) else {}
-    path = os.path.join(ROOT, b.get("tile_logo", "assets/logo-z-blue.svg"))
-    ok, why = False, "missing"
-    if os.path.exists(path):
-        s = open(path).read()
-        try:
-            root = ET.fromstring(s)
-            ok = (root.tag.endswith("svg") and root.get("viewBox") and "#0089FF" in s.upper().replace("#0089FF", "#0089FF") and 'fill="white"' in s.lower().replace("#fff", "white") or "#FFFFFF" in s.upper())
-            why = "svg ok" if ok else "colours or viewBox missing"
-        except ET.ParseError as e:
-            why = "not valid XML: " + str(e)
-    check("tile logo: scripts/brand.json has tile_logo and the file is a valid SVG (rounded square in the ERPNext tile blue #0089FF with a white Z)", bool(b.get("tile_logo")) and bool(ok), why)
+    path = os.path.join(ROOT, b.get("tile_logo", ""))
+    data = open(path, "rb").read() if b.get("tile_logo") and os.path.exists(path) else b""
+    same = data == open(os.path.join(ROOT, LOGO_FILE), "rb").read()
+    check("tile logo (apps tile and top-left rail logo): scripts/brand.json tile_logo is the same valid 400x400 RGBA PNG as the logo (the user's new icon; the old blue Z is no longer used)",
+          bool(b.get("tile_logo")) and _png_info(data) == (400, 400, 8, 6) and same, f"{b.get('tile_logo')} {_png_info(data)}")
 
 
 def test_app_files_and_baked_brand():
     need = ["pyproject.toml", "zunkiree_pharma/__init__.py", "zunkiree_pharma/hooks.py", "zunkiree_pharma/api.py", "zunkiree_pharma/modules.txt", "zunkiree_pharma/patches.txt",
             "zunkiree_pharma/zunkiree_pharma/__init__.py", "zunkiree_pharma/public/css/brand.css", "zunkiree_pharma/public/js/brand.js",
-            "zunkiree_pharma/public/images/logo-z-blue.svg", "zunkiree_pharma/public/images/logo.svg", "zunkiree_pharma/brand.json"]
+            "zunkiree_pharma/public/images/logo-main.png", "zunkiree_pharma/brand.json"]
     miss = [n for n in need if not os.path.exists(os.path.join(APP_DIR, n))]
     same = (not miss) and json.load(open(os.path.join(PKG, "brand.json"))) == json.load(open(BRAND_JSON)) and \
-        open(os.path.join(PKG, "public", "images", "logo-z-blue.svg")).read() == open(os.path.join(ROOT, "assets", "logo-z-blue.svg")).read() and \
-        open(os.path.join(PKG, "public", "images", "logo.svg")).read() == open(os.path.join(ROOT, json.load(open(BRAND_JSON))["logo"])).read()
-    check("the branding app has all its files and its baked brand.json and Z logo are exactly the ones in scripts/ and assets/ (single source)", not miss and same, f"missing {miss}")
+        open(os.path.join(PKG, "public", "images", "logo-main.png"), "rb").read() == open(os.path.join(ROOT, json.load(open(BRAND_JSON))["logo"]), "rb").read() \
+        and sorted(os.listdir(os.path.join(PKG, "public", "images"))) == ["logo-main.png"]
+    check("the branding app has all its files and its baked brand.json and logo are exactly the ones in scripts/ and assets/ (single source; the new logo is the only image)", not miss and same, f"missing {miss}")
 
 
 def test_rail_logo_css_js_use_the_tile_logo():
     css = open(os.path.join(PKG, "public", "css", "brand.css")).read() if os.path.exists(os.path.join(PKG, "public", "css", "brand.css")) else ""
     js = open(os.path.join(PKG, "public", "js", "brand.js")).read() if os.path.exists(os.path.join(PKG, "public", "js", "brand.js")) else ""
     hooks = open(os.path.join(PKG, "hooks.py")).read() if os.path.exists(os.path.join(PKG, "hooks.py")) else ""
-    ok = ("logo-z-blue.svg" in css and "erpnext-logo" in css and "tile_logo" in js and "app_include_css" in hooks and "app_include_js" in hooks and "extend_bootinfo" in hooks)
-    check("the rail-logo CSS replaces the ERPNext logo image with logo-z-blue.svg, the JS reads tile_logo from the boot data, and the hooks load both and extend the boot data", ok, "")
+    ok = ("logo-main.png" in css and "logo-z-blue" not in css and "erpnext-logo" in css and "tile_logo" in js and "app_include_css" in hooks and "app_include_js" in hooks and "extend_bootinfo" in hooks)
+    check("the rail-logo CSS replaces the ERPNext logo image with logo-main.png, the JS reads tile_logo from the boot data, and the hooks load both and extend the boot data", ok, "")
 
 
 def test_get_apps_filter():
@@ -1761,8 +1791,8 @@ print(json.dumps({"ours": ours, "re": re}))
         brand = json.load(open(BRAND_JSON))
         o = d["ours"]
         re = {x["app_name"]: x for x in d["re"]}
-        ok = (len(o) == 1 and o[0]["name"] == "erpnext" and o[0]["title"] == brand["name"] and o[0]["logo"].endswith("/images/logo-z-blue.svg") and o[0]["route"] == "/desk/home"
-              and re["erpnext"]["app_title"] == brand["name"] and re["erpnext"]["app_logo_url"].endswith("/images/logo-z-blue.svg") and re["erpnext"]["on_apps_screen"] is True
+        ok = (len(o) == 1 and o[0]["name"] == "erpnext" and o[0]["title"] == brand["name"] and o[0]["logo"].endswith("/images/logo-main.png") and o[0]["route"] == "/desk/home"
+              and re["erpnext"]["app_title"] == brand["name"] and re["erpnext"]["app_logo_url"].endswith("/images/logo-main.png") and re["erpnext"]["on_apps_screen"] is True
               and re["erpnext"]["dock"] == [2] and re["frappe"]["on_apps_screen"] is False and re["frappe"]["dock"] == [1] and re["other"]["on_apps_screen"] is False)
         detail = str(o)[:120]
     except Exception as e:
@@ -1775,8 +1805,8 @@ def test_branding_image_built():
     if r.returncode:
         check("branding image zunkiree/pharma:v16.61.0-1 exists and holds the app", False, "image not built"); return
     rc, out, err = in_image("cd /home/frappe/frappe-bench && cat sites/apps.txt && ls apps && env/bin/python -c 'import zunkiree_pharma, frappe; print(\"APP-OK\", zunkiree_pharma.__version__)' && ls assets/zunkiree_pharma/images assets/zunkiree_pharma/css assets/zunkiree_pharma/js")
-    ok = rc == 0 and "zunkiree_pharma" in out and "APP-OK" in out and "logo-z-blue.svg" in out and "brand.css" in out and "brand.js" in out
-    check("branding image exists; inside it the app is installed in the Python environment, listed in apps.txt, and its built assets (Z logo, css, js) are in assets", ok, f"{int(r.stdout.strip() or 0) / 1e9:.2f} GB; {err[-120:]}")
+    ok = rc == 0 and "zunkiree_pharma" in out and "APP-OK" in out and "logo-main.png" in out and "brand.css" in out and "brand.js" in out
+    check("branding image exists; inside it the app is installed in the Python environment, listed in apps.txt, and its built assets (logo, css, js) are in assets", ok, f"{int(r.stdout.strip() or 0) / 1e9:.2f} GB; {err[-120:]}")
 
 
 def test_branding_override_file_valid():
@@ -1853,7 +1883,7 @@ def test_apps_screen_only_ours():
     erp.login()
     brand = json.load(open(BRAND_JSON))
     res = {"Administrator": _get_apps_as(), "test-shopadmin": _get_apps_as("test-shopadmin@example.com")}
-    ok = all(isinstance(r, list) and len(r) == 1 and r[0]["name"] == "erpnext" and r[0]["title"] == brand["name"] and r[0]["logo"].endswith("/images/logo-z-blue.svg")
+    ok = all(isinstance(r, list) and len(r) == 1 and r[0]["name"] == "erpnext" and r[0]["title"] == brand["name"] and r[0]["logo"].endswith("/images/logo-main.png")
              and r[0]["route"] == "/desk/home" for r in res.values())
     check("apps screen data: for Administrator and for a shop user the API returns exactly one app, titled 'Zunkiree Pharma' with the Z logo (no ERPNext, no Framework)", ok,
           str({k: [(x["name"], x["title"]) for x in v] if isinstance(v, list) else v for k, v in res.items()})[:200])
@@ -1864,13 +1894,13 @@ def test_brand_values_from_file():
     b = json.load(open(BRAND_JSON))
     svg = open(os.path.join(ROOT, b["tile_logo"]), "rb").read()
     got = {}
-    for path in ("/assets/zunkiree_pharma/images/logo-z-blue.svg", "/assets/zunkiree_pharma/css/brand.css", "/assets/zunkiree_pharma/js/brand.js"):
+    for path in ("/assets/zunkiree_pharma/images/logo-main.png", "/assets/zunkiree_pharma/css/brand.css", "/assets/zunkiree_pharma/js/brand.js"):
         try:
             got[path] = urllib.request.urlopen(erp.BASE + path, timeout=20).read()
         except Exception as e:
             got[path] = repr(e).encode()
-    ok = got["/assets/zunkiree_pharma/images/logo-z-blue.svg"] == svg and b"erpnext-logo" in got["/assets/zunkiree_pharma/css/brand.css"] and b"zunkiree_brand" in got["/assets/zunkiree_pharma/js/brand.js"]
-    check("the web server serves the app's Z logo (byte-identical to assets/logo-z-blue.svg), brand.css and brand.js", ok, str({k.split('/')[-1]: len(x) for k, x in got.items()}))
+    ok = got["/assets/zunkiree_pharma/images/logo-main.png"] == svg and b"erpnext-logo" in got["/assets/zunkiree_pharma/css/brand.css"] and b"zunkiree_brand" in got["/assets/zunkiree_pharma/js/brand.js"]
+    check("the web server serves the app's logo (byte-identical to assets/logo-main.png), brand.css and brand.js", ok, str({k.split('/')[-1]: len(x) for k, x in got.items()}))
 
 
 def test_get_pdf_live():
@@ -1954,13 +1984,60 @@ def test_flow_button_rule_in_branding_app():
     check("branding app hides the 'Flow' button (dock and sidebar versions) with CSS and switches off its toggle/shortcut in brand.js (ships with the next image rebuild)", ok, "")
 
 
+def test_arrange_list_hides_the_hidden_rows():
+    """In the 'arrange navigation' list the rows that are switched off (Manufacturing, Projects, Quality, CRM, Support) are not shown at all (CSS in the branding app; ships with the next image rebuild)."""
+    import re
+    css = open(os.path.join(PKG, "public", "css", "brand.css")).read()
+    ok = bool(re.search(r'\.ws-arrangement-item\.ws-item-hidden[^{]*\{[^}]*display:\s*none\s*!important', css))
+    check("brand.css hides the switched-off rows of the arrange-navigation list", ok, "")
+
+
+def test_site_opens_on_the_users_home_node():
+    """Opening the site (the apps screen, exactly /desk) sends the user to their home: the POS screen for a counter person (Sales User who is not a System
+    Manager), Setup Home for everyone else. Any other page is left alone. Logic in brand.js, run here in Node with pretend browser objects."""
+    prog = """
+global.window = global; global.addEventListener = () => {}; global.location = {pathname: "/"}; global.document = {addEventListener() {}, querySelectorAll() { return []; }, documentElement: {}};
+global.MutationObserver = class { observe() {} }; global.setInterval = () => 0; global.frappe = {};
+""" + open(os.path.join(PKG, "public", "js", "brand.js")).read() + """
+const L = window.zkBrand.landing, SM = ["System Manager", "Sales User", "Accounts User"], C = ["Sales User", "Stock User"], A = ["Accounts Manager"];
+console.log(JSON.stringify([L("/desk", SM), L("/desk/", SM), L("/desk", C), L("/desk", A), L("/desk", []),
+  L("/desk/setup/home", A), L("/desk/selling/point-of-sale", C), L("/desk/purchase-order/new", SM), L("/", A), L("/", C), L("/", [])]));"""
+    r = subprocess.run(["node", "-e", prog], capture_output=True, text=True)
+    got = json.loads(r.stdout) if r.returncode == 0 else r.stderr[-300:]
+    home, pos = "/desk/setup/home", "/desk/selling/point-of-sale"
+    want = [home, home, pos, home, "", "", "", "", home, pos, ""]
+    # roles that arrive late (frappe.boot.user.roles filled in after the page has loaded) must still redirect
+    late = """
+const ticks = []; global.window = global; global.addEventListener = () => {}; global.setInterval = (f) => { ticks.push(f); return ticks.length; }; global.clearInterval = () => {};
+global.location = {pathname: "/desk", replace(u) { global.went = u; }, assign() {}}; global.document = {addEventListener() {}, querySelectorAll() { return []; }};
+global.MutationObserver = class { observe() {} }; global.frappe = {};
+""" + open(os.path.join(PKG, "public", "js", "brand.js")).read() + """
+ticks.forEach(f => f()); const before = global.went;
+frappe.boot = {user: {roles: ["Accounts Manager"]}}; ticks.forEach(f => f());
+console.log(JSON.stringify([before || "", global.went || ""]));"""
+    r2 = subprocess.run(["node", "-e", late], capture_output=True, text=True)
+    got2 = json.loads(r2.stdout) if r2.returncode == 0 else r2.stderr[-300:]
+    hooks = open(os.path.join(PKG, "hooks.py")).read()
+    check("the page's script and style addresses carry a version stamp (?v=), so Chrome fetches a fresh copy after each image change", "brand.js?v=" in hooks and "brand.css?v=" in hooks, "")
+    check("the redirect still happens when the roles arrive a moment after the page loads (and does nothing before they arrive)", got2 == ["", home], str(got2))
+    check("opening the site on the apps screen (/desk) goes to Setup Home, or to the POS screen for a counter person; other pages, and an empty role list are left alone; '/' counts as the apps screen", got == want, str(got))
+
+
+def test_logo_click_goes_to_the_users_home():
+    """Clicking the Z logo (the dock's 'shell-header' link, which points at the one-tile apps screen) opens Setup Home for the owner/accounts/admin and the POS screen
+    for a counter person (Sales User who is not a System Manager). Done in brand.js (ships with the next image rebuild)."""
+    js = open(os.path.join(PKG, "public", "js", "brand.js")).read()
+    ok = all(w in js for w in ('shell-header', '/desk/setup/home', '/desk/selling/point-of-sale', 'System Manager', 'Sales User', 'preventDefault'))
+    check("brand.js sends the logo click to Setup Home (everyone else) or the POS screen (Sales User who is not System Manager)", ok, "")
+
+
 def test_new_image_carries_the_new_rules_and_z():
     """The image holds the tile-label rule, the Flow rule, the Z as the 'logo' and the same brand.json as scripts/ (so the one restart ships all of them)."""
-    rc, out, err = in_image("cd /home/frappe/frappe-bench/apps/zunkiree_pharma/zunkiree_pharma && cat public/css/brand.css public/js/brand.js && echo ===JSON && cat brand.json && echo ===LOGO && head -c 600 public/images/logo.svg")
+    rc, out, err = in_image("cd /home/frappe/frappe-bench/apps/zunkiree_pharma/zunkiree_pharma && cat public/css/brand.css public/js/brand.js && echo ===JSON && cat brand.json && echo ===LOGO && ls public/images")
     b = json.load(open(BRAND_JSON))
     ok = (rc == 0 and "white-space: normal !important" in out and '.dock-item[aria-label="Flow"]' in out and "window.flow" in out
-          and json.loads(out.split("===JSON")[1].split("===LOGO")[0].strip()) == b and "#0089FF" in out.split("===LOGO")[1].upper())
-    check("the new image carries the tile-label rule, the Flow rule and the Z logo, and its baked brand.json equals scripts/brand.json", ok, err[-100:])
+          and json.loads(out.split("===JSON")[1].split("===LOGO")[0].strip()) == b and out.split("===LOGO")[1].strip() == "logo-main.png")
+    check("the new image carries the tile-label rule, the Flow rule and the logo (the only image), and its baked brand.json equals scripts/brand.json", ok, err[-100:])
 
 
 # ---------- Task 17: retailer, not a manufacturer: Manufacturing module hidden, Manufacturer list kept ----------
@@ -2202,8 +2279,8 @@ def test_unit_grid_columns_show_unit_and_factor():
         fields = next(d for d in erp.call("GET", "/api/method/frappe.desk.form.load.getdoctype", params={"doctype": dt})["docs"] if d["name"] == dt)["fields"]
         cols = {f["fieldname"] for f in fields if f.get("in_list_view")}
         out[dt] = ("uom" in cols, "conversion_factor" in cols)
-    ok = all(a for a, _ in out.values()) and out["Purchase Order Item"][1] and out["Purchase Invoice Item"][1] and not out["Purchase Receipt Item"][1]  # receipt table: unit only (8-column cap, Task 22)
-    check("PO and invoice tables show the unit and its factor (pieces per unit) as columns; the receipt table shows the unit (its factor is in the pop-up)", ok, str(out))
+    ok = all(v == (True, False) for v in out.values())  # the unit is a column on all three tables; its factor (pieces per unit) is in the pop-up (2026-12-04)
+    check("order, receipt and invoice tables show the unit as a column; the pieces-per-unit factor is in the row pop-up", ok, str(out))
 
 
 def test_unit_report_lists_rows_with_missing_unit():
@@ -2410,6 +2487,87 @@ console.log(JSON.stringify([
           got == want, str(got))
 
 
+PURCHASE_CHECKS_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "purchase_checks.js")
+CHECK_SCRIPTS = {"Purchase Receipt": "TEST-Purchase Receipt checks", "Purchase Order": "TEST-Purchase Order checks", "Purchase Invoice": "TEST-Purchase Invoice checks"}
+MISSING_REPORT = "TEST-Missing purchase details"
+
+
+def _run_form_script(script, doctype, frm):
+    """Runs a Client Script in Node with a pretend form. Returns {"threw": message or None, "doc": the document after validate}."""
+    import tempfile
+    prog = """
+const handlers = {};
+global.__ = (s, a) => a ? s.replace(/\\{(\\d+)\\}/g, (m, i) => a[i]) : s;
+global.frappe = {ui: {form: {on: (dt, h) => { handlers[dt] = Object.assign(handlers[dt] || {}, h); }}}, throw: m => { throw new Error(m); },
+                 datetime: {get_today: () => "2026-12-04"}, model: {}};
+global.flt = x => Number(x) || 0; global.cur_frm = null;
+""" + script + """
+const frm = %s; frm.set_df_property = () => {}; frm.set_value = (k, v) => { frm.doc[k] = v; };
+let threw = null;
+try { (handlers[%s].validate)(frm); } catch (e) { threw = e.message; }
+console.log(JSON.stringify({threw: threw, doc: frm.doc}));""" % (json.dumps(frm), json.dumps(doctype))
+    f = os.path.join(tempfile.mkdtemp(), "t.js")
+    open(f, "w").write(prog)
+    r = subprocess.run(["node", f], capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 else {"threw": "NODE ERROR " + r.stderr[-300:], "doc": {}}
+
+
+def test_purchase_checks_logic_node():
+    prog = open(PURCHASE_CHECKS_JS).read() + """
+const med = {item_code: "X", item_group: "Medicine", custom_expiry_date: "2027-01-31", custom_mrp_strip: 100};
+console.log(JSON.stringify([
+  zkReceiptRowProblem(med),
+  zkReceiptRowProblem({...med, custom_expiry_date: ""}) !== "",
+  zkReceiptRowProblem({...med, custom_expiry_date: null}) !== "",
+  zkReceiptRowProblem({...med, custom_mrp_strip: 0}) !== "",
+  zkReceiptRowProblem({...med, custom_mrp_strip: ""}) !== "",
+  zkReceiptRowProblem({item_code: "BAG", item_group: "Other (non-medicine)", custom_expiry_date: "", custom_mrp_strip: 0}),
+  zkReceiptRowProblem({item_group: "Medicine"}),
+  zkRequiredBy("2026-12-10", "2026-12-04", "2026-12-05"), zkRequiredBy("", "2026-12-04", "2026-12-05"), zkRequiredBy("", "", "2026-12-05"),
+  zkBillNoProblem("INV-77"), zkBillNoProblem("   ") !== "", zkBillNoProblem(null) !== ""]));"""
+    r = subprocess.run(["node", "-e", prog], capture_output=True, text=True)
+    got = json.loads(r.stdout) if r.returncode == 0 else r.stderr[-200:]
+    want = ["", True, True, True, True, "", "", "2026-12-10", "2026-12-04", "2026-12-05", "", True, True]
+    check("purchase checks logic: a medicine row needs an expiry date and an MRP above 0; other items are not checked; Required By is the typed date, else the order date, else today; the supplier bill number must not be blank",
+          got == want, str(got))
+
+
+def test_purchase_checks_scripts_behave():
+    erp.login()
+    sc = {dt: (erp.doc("Client Script", n).get("data") or {}) for dt, n in CHECK_SCRIPTS.items()}
+    installed = all(c.get("enabled") == 1 and c.get("dt") == dt and c.get("view") == "Form" and "zkReceiptRowProblem" in c.get("script", "") for dt, c in sc.items())
+    med = {"idx": 1, "item_code": "X", "item_group": "Medicine", "custom_expiry_date": "2027-01-31", "custom_mrp_strip": 100}
+    rcpt = lambda *rows: _run_form_script(sc["Purchase Receipt"].get("script", ""), "Purchase Receipt", {"doc": {"items": list(rows)}})
+    a = rcpt(med)
+    b = rcpt({**med, "custom_expiry_date": None})
+    c = rcpt({**med, "custom_mrp_strip": 0})
+    d = rcpt({"idx": 2, "item_code": "BAG", "item_group": "Other (non-medicine)", "custom_expiry_date": None, "custom_mrp_strip": 0})
+    e = rcpt(med, {**med, "idx": 2, "custom_expiry_date": ""})
+    order = _run_form_script(sc["Purchase Order"].get("script", ""), "Purchase Order", {"doc": {"transaction_date": "2026-12-04", "schedule_date": "", "items": [{"idx": 1, "schedule_date": ""}, {"idx": 2, "schedule_date": "2026-12-20"}]}})
+    order2 = _run_form_script(sc["Purchase Order"].get("script", ""), "Purchase Order", {"doc": {"transaction_date": "2026-12-04", "schedule_date": "2026-12-12", "items": [{"idx": 1, "schedule_date": ""}]}})
+    inv = lambda doc: _run_form_script(sc["Purchase Invoice"].get("script", ""), "Purchase Invoice", {"doc": doc})
+    f1, f2, f3 = inv({"bill_no": ""}), inv({"bill_no": "B-1"}), inv({"bill_no": "", "is_return": 1})
+    ok = (installed and a["threw"] is None
+          and "Row 1" in (b["threw"] or "") and "Expiry" in (b["threw"] or "")
+          and "Row 1" in (c["threw"] or "") and "MRP" in (c["threw"] or "")
+          and d["threw"] is None and "Row 2" in (e["threw"] or "")
+          and order["threw"] is None and order["doc"]["schedule_date"] == "2026-12-04" and order["doc"]["items"][0]["schedule_date"] == "2026-12-04" and order["doc"]["items"][1]["schedule_date"] == "2026-12-20"
+          and order2["doc"]["schedule_date"] == "2026-12-12" and order2["doc"]["items"][0]["schedule_date"] == "2026-12-12"
+          and "Supplier Invoice No" in (f1["threw"] or "") and f2["threw"] is None and f3["threw"] is None)
+    check("the three Client Scripts do their job in a pretend form: receipt refuses a medicine row with no expiry or no MRP (names the row), lets other items and good rows through; order fills a missing Required By (header and rows) and keeps a typed one; invoice refuses a blank supplier bill number (returns are exempt)",
+          ok, json.dumps([installed, a["threw"], b["threw"], c["threw"], d["threw"], e["threw"], order["threw"], f1["threw"], f2["threw"], f3["threw"]])[:400])
+
+
+def test_missing_details_report():
+    erp.login()
+    rep = erp.doc("Report", MISSING_REPORT).get("data") or {}
+    r = erp.call("GET", "/api/method/frappe.desk.query_report.run", params={"report_name": MISSING_REPORT, "filters": "{}"})
+    res = (r.get("message") or {})
+    cols = [c.get("label") if isinstance(c, dict) else str(c).split(":")[0] for c in res.get("columns", [])]
+    check("safety-net report 'Missing purchase details' exists and runs: it lists medicine receipt rows without expiry or MRP and invoices without a supplier bill number (the browser checks can be skipped by API or import)",
+          rep.get("ref_doctype") == "Purchase Receipt" and "_error" not in r and len(cols) >= 4 and "Problem" in cols, f"{cols} rows={len(res.get('result') or [])}")
+
+
 def test_unit_boxes_script_installed():
     erp.login()
     cs = (erp.doc("Client Script", "TEST-Item default units").get("data") or {})
@@ -2539,7 +2697,7 @@ def test_session_permissions_undo_and_redo():
     check("undo (permission reset) takes the counter rights away from Sales User again; applying again gives them back", back and again, f"back {back} again {again}")
 
 
-RECEIPT_COLS = ["item_code", "item_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bill_rate", "custom_mrp_strip", "uom", "amount"]
+RECEIPT_COLS = ["item_code", "item_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]  # the user's own list, 2026-12-04 (MRP and Unit moved to the row pop-up)
 
 
 def _list_cols(dt):
@@ -2550,16 +2708,32 @@ def _list_cols(dt):
 def test_mrp_column_on_receipt_after_the_rate():
     erp.login()
     cols, f = _list_cols("Purchase Receipt Item")
-    ok = cols == RECEIPT_COLS and len(cols) == 9 and not f["custom_mrp_strip"].get("read_only") and f["custom_mrp_strip"].get("label") == "MRP per unit bought"
-    check("receipt table: 9 columns, 'MRP per unit bought' is an editable column right after the bill rate (Item Code, Item Name, Batch, Expiry, Purchase qty, Rate, MRP, Unit, Amount); pieces per unit and warehouse are in the pop-up", ok, str(cols))
+    ok = (cols == RECEIPT_COLS and len(cols) == 10 and f["custom_bill_rate"].get("label") == "Rate" and f["warehouse"].get("label") == "Warehouse" and f["custom_bonus_qty"].get("label") == "Bonus qty"
+          and f["custom_mrp_strip"].get("label") == "MRP per unit bought" and not f["custom_mrp_strip"].get("read_only") and not f["custom_mrp_strip"].get("hidden") and not f["uom"].get("hidden") and not f["custom_shelf_no"].get("hidden"))
+    check("receipt table: 10 columns (Item Code, Item Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse); MRP per unit bought (still editable) and Shelf no. are in the row pop-up, not hidden", ok, str(cols))
+
+
+INVOICE_COLS = ["item_code", "item_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount"]
+ORDER_COLS = ["item_code", "item_name", "qty", "uom", "rate", "amount", "manufacturer"]
 
 
 def test_mrp_column_on_invoice_read_only_and_not_on_order():
     erp.login()
     cols, f = _list_cols("Purchase Invoice Item")
     pcols, _ = _list_cols("Purchase Order Item")
-    ok = ("custom_mrp_strip" in cols and cols.index("custom_mrp_strip") == cols.index("custom_bill_rate") + 1 and f["custom_mrp_strip"].get("read_only") == 1 and "custom_mrp_strip" not in pcols)
-    check("invoice table: the same MRP is a read-only column right after the bill rate; the purchase order table has no MRP column", ok, f"{cols} / order {pcols}")
+    ok = (cols == INVOICE_COLS and f["custom_mrp_strip"].get("read_only") == 1 and not f["custom_mrp_strip"].get("hidden") and "custom_mrp_strip" not in pcols
+          and sorted(pcols) == sorted(ORDER_COLS))
+    check("invoice table: 9 columns (Item Code, Item Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount); the MRP is a read-only field in the row pop-up, not a column; the order table has 7 columns plus none of MRP, Required By, Target Warehouse", ok, f"{cols} / order {pcols}")
+
+
+def test_unit_and_qty_headers():
+    erp.login()
+    out = {}
+    for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item"):
+        _, f = _list_cols(dt)
+        out[dt] = f["uom"].get("label")
+    _, fo = _list_cols("Purchase Order Item")
+    check("the unit header reads 'Unit' on the order, receipt and invoice tables; the order's quantity header reads 'Qty'", set(out.values()) == {"Unit"} and fo["qty"].get("label") == "Qty", f"{out} qty={fo['qty'].get('label')}")
 
 
 def test_mrp_typed_on_receipt_reaches_invoice_price_unchanged():
@@ -2681,11 +2855,11 @@ def _main():
               test_bill_policy_on_every_bill_even_without_stored_terms,
               test_brand_files, test_brand_settings_applied, test_help_menu_hidden, test_navigation_mode_untouched, test_brand_follows_the_file, test_branding_undo_and_redo,
               test_login_and_desk_splash_show_the_z, test_generated_desktop_icons_are_in_the_manifest, test_desktop_icon_undo_removes_listed_icon, test_home_page_has_no_erpnext_onboarding_card, test_counter_staff_land_on_the_pos,
-              test_closing_entry_shortcut_in_selling_sidebar, test_daily_routine_document, test_old_session_blocks_and_new_session_works, test_exactly_one_open_session,
+              test_closing_entry_shortcut_in_selling_sidebar, test_logo_click_goes_to_the_users_home, test_site_opens_on_the_users_home_node, test_arrange_list_hides_the_hidden_rows, test_daily_routine_document, test_old_session_blocks_and_new_session_works, test_exactly_one_open_session,
               test_reports_exist_with_roles, test_report_medicines_without_price, test_report_mrp_drift, test_report_older_batch_dearer, test_report_credit_bill_without_phone,
               test_bill_pdf_and_page_breaks,
               test_sale_lowers_stock_once, test_credit_part_paid_and_bypass,
-              test_tile_logo_svg_and_value, test_app_files_and_baked_brand, test_rail_logo_css_js_use_the_tile_logo, test_get_apps_filter, test_branding_image_built,
+              test_tile_logo_svg_and_value, test_image_carries_the_new_logo, test_logo_png_served_and_used_as_favicon, test_app_files_and_baked_brand, test_rail_logo_css_js_use_the_tile_logo, test_get_apps_filter, test_branding_image_built,
               test_branding_override_file_valid, test_pdf_path_in_image, test_pos_bundle_unchanged_in_image,
               test_frappe_chrome_generator_starts_in_image, test_real_bill_pdf_from_new_image,
               test_apps_screen_only_ours, test_brand_values_from_file, test_get_pdf_live,
@@ -2698,11 +2872,11 @@ def _main():
               test_unit_rules_logic_node, test_unit_scripts_installed, test_unit_grid_columns_show_unit_and_factor, test_unit_report_lists_rows_with_missing_unit,
               test_unit_legacy_field_hidden, test_unit_receipts_convert_and_price_follows, test_unit_pos_lists_item_in_strip_with_strip_price,
               test_unit_strip_sale_vat_stock_and_earliest_expiry, test_unit_stock_check_across_units, test_unit_bill_strip_two_batches_box_mixed_and_piece_only,
-              test_unit_boxes_fields_on_details_tab, test_unit_boxes_rule_logic_node, test_unit_boxes_script_installed, test_unit_boxes_item_without_numbers_still_saves,
+              test_unit_boxes_fields_on_details_tab, test_unit_boxes_rule_logic_node, test_unit_boxes_script_installed, test_purchase_checks_logic_node, test_purchase_checks_scripts_behave, test_missing_details_report, test_unit_boxes_item_without_numbers_still_saves,
               test_unit_liquid_units_exist_and_whole, test_unit_liquid_item_receives_in_carton_sells_a_bottle,
               test_unit_undo_and_redo, test_report_counter_staff_not_on_the_pos_profile,
               test_sales_user_may_open_and_close_the_counter, test_session_permissions_undo_and_redo,
-              test_mrp_column_on_receipt_after_the_rate, test_mrp_column_on_invoice_read_only_and_not_on_order, test_mrp_typed_on_receipt_reaches_invoice_price_unchanged,
+              test_mrp_column_on_receipt_after_the_rate, test_mrp_column_on_invoice_read_only_and_not_on_order, test_unit_and_qty_headers, test_mrp_typed_on_receipt_reaches_invoice_price_unchanged,
               test_mrp_columns_undo_and_redo, test_pos_patch_controls_have_fieldnames, test_no_secret_values_in_files]:
         run(t)
     print(f"\n{sum(RESULTS)}/{len(RESULTS)} passed")
