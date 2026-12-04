@@ -8,10 +8,8 @@
 name: pharma-erp-prod   # Kangchenjunga: compose project name = folder name
 
 x-erp: &erp
-  image: pharma-erp-prod:latest
-  build:
-    context: ./branding_app
-    dockerfile: ../frappe_docker/Dockerfile.pharma
+  image: pharma-erp-prod:latest   # built once by the backend service below; all others reuse it
+  pull_policy: never               # local image only, never look on Docker Hub
   restart: unless-stopped
   networks:
     - erp
@@ -73,6 +71,12 @@ services:
 
   backend:
     <<: [*erp, *after_configurator]
+    # The ONLY service that builds the image. Giving every service `build:` made compose build
+    # the 7.7 GB image 8 times in parallel and filled the server disk.
+    build:
+      context: ./branding_app
+      dockerfile: ../frappe_docker/Dockerfile.pharma
+    pull_policy: missing
     deploy:
       resources:
         limits:
