@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, stage]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # ERPNext has no npm build. Instead we check that the server Docker file is valid
+      # and that every Python file (scripts + branding app) compiles.
+      - name: Validate docker-compose.yml
+        run: docker compose -f docker-compose.yml config -q
+        env:
+          PROD_ERP_ADMIN_PASSWORD: ci-dummy
+          PROD_DB_ROOT_PASSWORD: ci-dummy
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python files compile
+        run: python -m compileall -q scripts branding_app

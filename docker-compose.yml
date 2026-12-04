@@ -1,0 +1,219 @@
+# PRODUCTION (CI/CD master guide: docker-compose.yml = production only).
+# Staging later: copy this file to docker-compose.dev.yml and change -prod -> -stage, the domain, and PROD_ -> STAGING_.
+# Local testing still uses frappe_docker/pwd.yml.
+# Values come from the .env file written by the deploy workflow.
+# NEVER run `docker compose down -v`: it deletes the pharmacy's database.
+# Memory limits are set by infra (Kangchenjunga has little spare RAM). Don't raise them without checking with infra.
+
+name: pharma-erp-prod   # Kangchenjunga: compose project name = folder name
+
+x-erp: &erp
+  image: pharma-erp-prod:latest
+  build:
+    context: ./branding_app
+    dockerfile: ../frappe_docker/Dockerfile.pharma
+  restart: unless-stopped
+  networks:
+    - erp
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+    # Patched POS screen (same as frappe_docker/pos-patch.override.yml)
+    - ./scripts/pos_patch/point-of-sale.bundle.patched.js:/home/frappe/frappe-bench/apps/erpnext/erpnext/public/dist/js/point-of-sale.bundle.PFZVMG5J.js:ro
+
+x-after-configurator: &after_configurator
+  depends_on:
+    configurator:
+      condition: service_completed_successfully
+
+services:
+  configurator:
+    <<: *erp
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    restart: "no"
+    entrypoint: ["bash", "-c"]
+    command:
+      - >
+        ls -1 apps > sites/apps.txt;
+        bench set-config -g db_host db;
+        bench set-config -gp db_port 3306;
+        bench set-config -g redis_cache "redis://redis-cache:6379";
+        bench set-config -g redis_queue "redis://redis-queue:6379";
+        bench set-config -g redis_socketio "redis://redis-queue:6379";
+        bench set-config -gp socketio_port 9000;
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Runs on every deploy but only creates the site the first time.
+  create-site:
+    <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    restart: "no"
+    entrypoint: ["bash", "-c"]
+    command:
+      - >
+        wait-for-it -t 120 db:3306;
+        wait-for-it -t 120 redis-cache:6379;
+        wait-for-it -t 120 redis-queue:6379;
+        if [ -d "sites/frontend" ]; then
+          echo "Site frontend already exists, skipping creation";
+        else
+          bench new-site --mariadb-user-host-login-scope='%' --admin-password=$$ERP_ADMIN_PASSWORD --db-root-username=root --db-root-password=$$DB_ROOT_PASSWORD --install-app erpnext --set-default frontend;
+        fi;
+    environment:
+      ERP_ADMIN_PASSWORD: ${PROD_ERP_ADMIN_PASSWORD}
+      DB_ROOT_PASSWORD: ${PROD_DB_ROOT_PASSWORD}
+
+  backend:
+    <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    environment:
+      FORWARDED_ALLOW_IPS: "*"   # only reachable on the private erp network
+
+  frontend:
+    <<: *erp
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    container_name: pharma-erp-prod
+    networks:
+      - erp
+      - hosting
+    command: ["nginx-entrypoint.sh"]
+    stop_signal: SIGQUIT
+    stop_grace_period: 10s
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: frontend
+      TRUST_UPSTREAM_FORWARDED_PROTO: "on"   # Traefik handles HTTPS
+      UPSTREAM_REAL_IP_ADDRESS: 0.0.0.0/0
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "off"
+      PROXY_READ_TIMEOUT: 120
+      CLIENT_MAX_BODY_SIZE: 50m
+    depends_on:
+      - backend
+      - websocket
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/api/method/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=hosting"
+      # HTTPS router
+      - "traefik.http.routers.pharma-erp-prod.rule=Host(`pharma-inventory.zunkireelabs.com`)"
+      - "traefik.http.routers.pharma-erp-prod.entrypoints=websecure"
+      - "traefik.http.routers.pharma-erp-prod.tls=true"
+      - "traefik.http.routers.pharma-erp-prod.tls.certresolver=letsencrypt"
+      # HTTP → HTTPS redirect
+      - "traefik.http.routers.pharma-erp-prod-http.rule=Host(`pharma-inventory.zunkireelabs.com`)"
+      - "traefik.http.routers.pharma-erp-prod-http.entrypoints=web"
+      - "traefik.http.routers.pharma-erp-prod-http.middlewares=pharma-erp-prod-redirect"
+      - "traefik.http.middlewares.pharma-erp-prod-redirect.redirectscheme.scheme=https"
+      # Service port (ERPNext's nginx listens on 8080)
+      - "traefik.http.services.pharma-erp-prod.loadbalancer.server.port=8080"
+
+  websocket:
+    <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+    command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
+
+  queue-short:
+    <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    command: ["bench", "worker", "--queue", "short,default"]
+
+  queue-long:
+    <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    command: ["bench", "worker", "--queue", "long,default,short"]
+
+  scheduler:
+    <<: [*erp, *after_configurator]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    command: ["bench", "schedule"]
+
+  db:
+    image: mariadb:11.8
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    restart: unless-stopped
+    networks:
+      - erp
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --innodb-snapshot-isolation=OFF
+    environment:
+      MARIADB_ROOT_PASSWORD: ${PROD_DB_ROOT_PASSWORD}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis-cache:
+    image: redis:6.2-alpine
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    restart: unless-stopped
+    networks:
+      - erp
+
+  redis-queue:
+    image: redis:6.2-alpine
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    restart: unless-stopped
+    networks:
+      - erp
+    volumes:
+      - redis-queue-data:/data
+
+volumes:
+  db-data:
+  redis-queue-data:
+  sites:
+  logs:
+
+networks:
+  erp:
+  hosting:
+    external: true
