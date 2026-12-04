@@ -16,3 +16,9 @@ scripts/.s9_state.json
 *.tar
 *.tgz
 .DS_Store
+
+# CI/CD guide rules: never commit env files except the example
+.env.*
+!.env.example
+# Local login cookies (curl cookie jars)
+cookies.txt

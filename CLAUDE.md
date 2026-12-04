@@ -6,8 +6,10 @@ Owner needs full accounting in the system, so we are testing whether ERPNext fit
 **Read `HANDOFF.md` first** (state, how to run, results, open work). Test results are in `notes/`; the checklist is in `README.md`.
 
 ## Rules
-- Never touch `../pharmacy-inventory` or the production VPS from here. Read-only look at it is fine.
-- Not a git repo. Ask before running `git init` or pushing anything anywhere.
+- Never touch `../pharmacy-inventory` from here. Read-only look at it is fine.
+- Git repo: github.com/Zunkireelabs/pharma-erp. Deploys go ONLY through GitHub Actions (CI/CD master guide): push to `main` deploys
+  production (`pharma-inventory.zunkireelabs.com`); staging is not set up yet. Never edit files on the VPS by hand.
+  Ask before any commit, push or merge.
 - Ask before anything destructive or that cannot be undone (deleting volumes, `colima delete`, `docker system prune -a`, deleting data).
 - All test records are prefixed `TEST-`. Keep it that way.
 - Explain in simple words; the user is not a developer-level reader of Docker or ERP internals. Keep answers short, tables are welcome.
