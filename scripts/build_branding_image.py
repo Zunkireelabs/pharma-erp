@@ -1,4 +1,4 @@
-"""Builds the Zunkiree Pharma image zunkiree/pharma:v16.61.0-9 (ERPNext + branding app + working Get PDF). BUILD ONLY: it does not touch the running stack.
+"""Builds the Zunkiree Pharma image zunkiree/pharma:v16.61.0-10 (ERPNext + branding app + working Get PDF). BUILD ONLY: it does not touch the running stack.
   python3 -I scripts/build_branding_image.py
 1. copies the single-source brand files (scripts/brand.json, assets/logo-*.svg) into the app, 2. checks free disk (stops under 3 GB), 3. docker build,
 4. prints the image size and the disk before and after."""
@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 APP = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP, "zunkiree_pharma")
-IMAGE = "zunkiree/pharma:v16.61.0-9"
+IMAGE = "zunkiree/pharma:v16.61.0-10"
 
 
 def free_gb():

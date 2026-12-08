@@ -1724,7 +1724,7 @@ def test_credit_part_paid_and_bypass():
 
 
 # ---------- Task 13: branding app and image (build only; nothing on the running site) ----------
-IMAGE = "zunkiree/pharma:v16.61.0-9"
+IMAGE = "zunkiree/pharma:v16.61.0-10"
 APP_DIR = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP_DIR, "zunkiree_pharma")
 
@@ -1738,8 +1738,8 @@ def in_image(script, timeout=180):
 def test_image_carries_the_new_logo():
     import hashlib
     want = hashlib.sha256(open(os.path.join(ROOT, LOGO_FILE), "rb").read()).hexdigest()
-    rc, out, err = in_image("cd /home/frappe/frappe-bench/apps/zunkiree_pharma/zunkiree_pharma && sha256sum public/images/logo-main.png && ls public/images && grep -c '\"logo\": \"assets/logo-main.png\", \"tile_logo\": \"assets/logo-main.png\"' brand.json && grep -c 'v=9' hooks.py")
-    check("the image carries the new logo file once (public/images/logo-main.png has the same checksum and is the only image), brand.json names it for logo and tile_logo, the asset version stamp is ?v=9",
+    rc, out, err = in_image("cd /home/frappe/frappe-bench/apps/zunkiree_pharma/zunkiree_pharma && sha256sum public/images/logo-main.png && ls public/images && grep -c '\"logo\": \"assets/logo-main.png\", \"tile_logo\": \"assets/logo-main.png\"' brand.json && grep -c 'v=10' hooks.py")
+    check("the image carries the new logo file once (public/images/logo-main.png has the same checksum and is the only image), brand.json names it for logo and tile_logo, the asset version stamp is ?v=10",
           rc == 0 and want in out and "logo-z-blue" not in out and "logo.svg" not in out and "logo.png" not in out and out.strip().endswith("2"), (err or out)[-160:])
 
 
@@ -2886,3 +2886,11 @@ def _main():
 if __name__ == "__main__":
     with runlock.hold("verify_selling"):
         _main()
+
+
+def test_docs_links_removed():
+    js = open(os.path.join(APP_DIR, "zunkiree_pharma/public/js/brand.js"), encoding="utf-8").read()
+    css = open(os.path.join(APP_DIR, "zunkiree_pharma/public/css/brand.css"), encoding="utf-8").read()
+    hosts = ["docs.frappe.io", "docs.erpnext.com", "frappe.io", "erpnext.com"]
+    check("links to ERPNext/Frappe documentation (e.g. the 'Learn more' on the Item UOM section) are removed from the page by brand.js and hidden by brand.css",
+          all(h in js and h in css for h in hosts) and "MutationObserver" in js, "")

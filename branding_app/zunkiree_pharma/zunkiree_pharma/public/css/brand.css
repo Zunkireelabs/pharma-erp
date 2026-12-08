@@ -11,3 +11,6 @@ body.desktop-page .desktop-icon .icon-title { white-space: normal !important; ov
 
 /* The "arrange navigation" list also shows the switched-off rows (Manufacturing, Projects, Quality, CRM, Support); a retailer's staff do not need them. */
 .ws-arrangement-item.ws-item-hidden { display: none !important; }
+
+/* Links to ERPNext/Frappe documentation ("Learn more", "View Documentation", the "?" icons) are removed by brand.js; this hides them in the instant before. */
+a[href*="docs.frappe.io"], a[href*="docs.erpnext.com"], a[href*="frappe.io"], a[href*="erpnext.com"], a[href*="frappeframework.com"], a[href*="frappemail.com"] { display: none !important; }

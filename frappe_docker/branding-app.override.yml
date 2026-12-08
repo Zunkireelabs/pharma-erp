@@ -9,18 +9,18 @@
 # NOT applied yet: this file is only checked (docker compose config) until the user agrees to the switch.
 services:
   backend:
-    image: zunkiree/pharma:v16.61.0-9
+    image: zunkiree/pharma:v16.61.0-10
   configurator:
-    image: zunkiree/pharma:v16.61.0-9
+    image: zunkiree/pharma:v16.61.0-10
   create-site:
-    image: zunkiree/pharma:v16.61.0-9
+    image: zunkiree/pharma:v16.61.0-10
   frontend:
-    image: zunkiree/pharma:v16.61.0-9
+    image: zunkiree/pharma:v16.61.0-10
   queue-long:
-    image: zunkiree/pharma:v16.61.0-9
+    image: zunkiree/pharma:v16.61.0-10
   queue-short:
-    image: zunkiree/pharma:v16.61.0-9
+    image: zunkiree/pharma:v16.61.0-10
   scheduler:
-    image: zunkiree/pharma:v16.61.0-9
+    image: zunkiree/pharma:v16.61.0-10
   websocket:
-    image: zunkiree/pharma:v16.61.0-9
+    image: zunkiree/pharma:v16.61.0-10
