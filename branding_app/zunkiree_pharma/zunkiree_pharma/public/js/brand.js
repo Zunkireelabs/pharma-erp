@@ -39,6 +39,13 @@
     }, 250);
   }
   openOnHome();
+  // Links to ERPNext/Frappe documentation ("Learn more" and similar) must not exist in the page: remove them as they appear.
+  const DOC_LINK = 'a[href*="docs.frappe.io"],a[href*="docs.erpnext.com"],a[href*="frappe.io"],a[href*="erpnext.com"],a[href*="frappeframework.com"],a[href*="frappemail.com"]';
+  function stripDocLinks(root) {
+    (root.querySelectorAll ? root.querySelectorAll(DOC_LINK) : []).forEach(function (a) { a.remove(); });
+  }
+  stripDocLinks(document);
+  new MutationObserver(function () { stripDocLinks(document); }).observe(document.documentElement, { childList: true, subtree: true });
   // The Z logo (the dock's "shell-header" link) normally opens the apps screen (/desk): send it to the user's own home instead.
   document.addEventListener("click", function (e) {
     const a = e.target && e.target.closest && e.target.closest("a.shell-header");
