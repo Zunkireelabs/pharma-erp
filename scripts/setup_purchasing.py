@@ -2,6 +2,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import erp
+import tenant as T
 
 DEFAULT_MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "purchasing_manifest.json")
 
@@ -145,7 +146,7 @@ def setup_grids() -> None:
         ensure_property(dt, "item_name", "hidden", 0)
         ensure_property(dt, "item_name", "in_list_view", 1)
     # test medicines made before this change: copy the old generic name into Item Name
-    for it in erp.get("Item", fields=["name", "item_name", "custom_generic_name"], filters=[["custom_generic_name", "is", "set"]], limit_page_length=500)["data"]:
+    for it in erp.get("Item", fields=["name", "item_name", "custom_generic_name"], filters=[["custom_generic_name", "is", "set"]], limit_page_length=500).get("data", []):  # no "data" on a new empty site: the field is made later by setup_fields
         if it["item_name"] != it["custom_generic_name"]:
             erp.update("Item", it["name"], {"item_name": it["custom_generic_name"]})
 
@@ -171,7 +172,7 @@ WHERE p.docstatus<2 AND (
 
 
 def setup_mismatch_report() -> None:
-    ensure_doc("Report", "TEST-Bonus Mismatch", {"report_name": "TEST-Bonus Mismatch", "ref_doctype": "Purchase Receipt",
+    ensure_doc("Report", T.PREFIX + "Bonus Mismatch", {"report_name": T.PREFIX + "Bonus Mismatch", "ref_doctype": "Purchase Receipt",
         "report_type": "Query Report", "is_standard": "No", "query": _report_sql(),
         "roles": [{"role": r} for r in ("Accounts Manager", "Accounts User", "Purchase Manager", "Stock Manager", "System Manager")]})
 
@@ -266,14 +267,14 @@ frappe.ui.form.on('DOCTYPE_NAME Item', {
 
 def setup_manufacturer_scripts() -> None:
     for parent in ("Purchase Order", "Purchase Receipt", "Purchase Invoice"):
-        ensure_doc("Client Script", f"TEST-{parent} manufacturer", {"dt": parent, "view": "Form", "enabled": 1,
+        ensure_doc("Client Script", f"{T.PREFIX}{parent} manufacturer", {"dt": parent, "view": "Form", "enabled": 1,
                                                                   "script": MFR_JS.replace("DOCTYPE_NAME", parent)})
 
 
 def setup_client_scripts() -> None:
     for parent, row, with_batch in (("Purchase Receipt", "Purchase Receipt Item", True), ("Purchase Invoice", "Purchase Invoice Item", False)):
         js = BONUS_JS.replace("UNIT_RULES_PLACEHOLDER", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit_rules.js")).read()).replace("BATCH_EVENTS_PLACEHOLDER", BATCH_JS if with_batch else "").replace("ROW_DOCTYPE", row)
-        ensure_doc("Client Script", f"TEST-{parent} bonus", {"dt": parent, "view": "Form", "enabled": 1, "script": js})
+        ensure_doc("Client Script", f"{T.PREFIX}{parent} bonus", {"dt": parent, "view": "Form", "enabled": 1, "script": js})
 
 
 def manifest_restore(doctype: str, name: str, field: str, old_value) -> None:
@@ -329,11 +330,13 @@ def setup_buying_settings() -> None:
 
 def setup_roles_users() -> None:
     ensure_doc("Role", "Accounts Approver", {"role_name": "Accounts Approver", "desk_access": 1})
+    if not erp.doc("Role", "Purchase Approver").get("data"):  # made by hand on the test site; a new empty site has none
+        ensure_doc("Role", "Purchase Approver", {"role_name": "Purchase Approver", "desk_access": 1})
     users = {
         "test-approver@example.com": ("Approver", ["Purchase Approver", "Purchase Manager", "Purchase User", "Stock User"]),
         "test-accounts@example.com": ("Accounts", ["Accounts User", "Accounts Approver", "Stock User", "Purchase User"]),
     }
-    for email, (first, roles) in users.items():
+    for email, (first, roles) in (users.items() if T.DEMO else ()):  # test users only on the test site
         body = {"email": email, "first_name": "TEST " + first, "send_welcome_email": 0, "new_password": erp.test_password(),
                 "roles": [{"role": r} for r in roles]}
         if erp.doc("User", email).get("data"):
@@ -350,6 +353,12 @@ def _workflow(doctype: str, name: str, sender_role: str, approver_role: str) -> 
              ("Pending Approval", "Approve", "Approved", approver_role),
              ("Pending Approval", "Reject", "Rejected", approver_role),
              ("Rejected", "Send for Approval", "Pending Approval", sender_role)]
+    for st in ("Draft", "Pending Approval", "Approved", "Rejected"):  # a new empty site has none of these (the test site had them made by hand)
+        if not erp.doc("Workflow State", st).get("data"):
+            ensure_doc("Workflow State", st, {"workflow_state_name": st})
+    for ac in ("Send for Approval", "Approve", "Reject"):
+        if not erp.doc("Workflow Action Master", ac).get("data"):
+            ensure_doc("Workflow Action Master", ac, {"workflow_action_name": ac})
     body = {"workflow_name": name, "document_type": doctype, "is_active": 1, "workflow_state_field": "workflow_state",
             "states": [{"state": st, "doc_status": str(ds), "allow_edit": role,
                         # Invoice: once Approved, lists and the form header show Paid / Unpaid / Overdue instead of "Approved"
@@ -360,12 +369,12 @@ def _workflow(doctype: str, name: str, sender_role: str, approver_role: str) -> 
 
 
 def setup_workflows() -> None:
-    old = "TEST-Purchase Receipt Approval"
+    old = T.PREFIX + "Purchase Receipt Approval"
     if erp.doc("Workflow", old).get("data", {}).get("is_active"):
         manifest_restore("Workflow", old, "is_active", 1)
         erp.update("Workflow", old, {"is_active": 0})
-    _workflow("Purchase Order", "TEST-Purchase Order Approval", "Purchase User", "Purchase Approver")
-    _workflow("Purchase Invoice", "TEST-Purchase Invoice Approval", "Accounts User", "Accounts Approver")
+    _workflow("Purchase Order", T.PREFIX + "Purchase Order Approval", "Purchase User", "Purchase Approver")
+    _workflow("Purchase Invoice", T.PREFIX + "Purchase Invoice Approval", "Accounts User", "Accounts Approver")
 
 
 PM = "/api/method/frappe.core.page.permission_manager.permission_manager."
@@ -398,12 +407,12 @@ def setup_permissions() -> None:
 
 
 def setup_notifications() -> None:
-    ensure_doc("Notification", "TEST-Goods received, bill pending", {
+    ensure_doc("Notification", T.PREFIX + "Goods received, bill pending", {
         "document_type": "Purchase Receipt", "event": "Submit", "enabled": 1, "channel": "System Notification", "send_system_notification": 1,
         "subject": "Goods received, bill pending: {{ doc.name }}",
         "message": "<p>Goods from {{ doc.supplier_name or doc.supplier }} were received on {{ doc.name }}. Make the Purchase Invoice from this receipt when the bill is ready.</p>",
         "recipients": [{"receiver_by_role": "Accounts Approver"}]})
-    ensure_doc("Notification", "TEST-Expiry return due (90 days)", {
+    ensure_doc("Notification", T.PREFIX + "Expiry return due (90 days)", {
         "document_type": "Batch", "event": "Days Before", "date_changed": "expiry_date", "days_in_advance": 90, "enabled": 1,
         "channel": "System Notification", "send_system_notification": 1, "condition": "doc.batch_qty > 0",
         "subject": "Batch {{ doc.name }} expires in 90 days",
@@ -422,18 +431,18 @@ JOIN `tabBatch` b ON b.name = i.batch_no
 WHERE p.docstatus = 1 AND i.custom_expiry_return = 1 AND b.batch_qty > 0 AND b.expiry_date >= CURDATE()
  AND CURDATE() >= DATE_SUB(b.expiry_date, INTERVAL IFNULL(i.custom_return_months,3) MONTH)
 ORDER BY b.expiry_date"""
-    ensure_doc("Report", "TEST-Expiry Return Due", {"report_name": "TEST-Expiry Return Due", "ref_doctype": "Purchase Receipt",
+    ensure_doc("Report", T.PREFIX + "Expiry Return Due", {"report_name": T.PREFIX + "Expiry Return Due", "ref_doctype": "Purchase Receipt",
         "report_type": "Query Report", "is_standard": "No", "query": sql,
         "roles": [{"role": r} for r in ("Purchase Manager", "Purchase User", "Purchase Approver", "Stock Manager", "Accounts Manager", "System Manager")]})
 
 
 def setup_payment_modes() -> None:
-    ensure_doc("Account", "TEST-Wallet - TP", {"account_name": "TEST-Wallet", "company": "Test Pharmacy", "parent_account": "Bank Accounts - TP",
+    ensure_doc("Account", f"{T.PREFIX}Wallet - {T.ABBR}", {"account_name": T.PREFIX + "Wallet", "company": T.COMPANY, "parent_account": f"Bank Accounts - {T.ABBR}",
                                                "account_type": "Bank", "is_group": 0})
-    modes = {"Cheque": ("Bank", "TEST-Bank - TP"), "Bank Transfer": ("Bank", "TEST-Bank - TP"),
-             "Mobile Banking": ("Bank", "TEST-Bank - TP"), "E-wallet": ("General", "TEST-Wallet - TP")}
+    modes = {"Cheque": ("Bank", f"{T.PREFIX}Bank - {T.ABBR}"), "Bank Transfer": ("Bank", f"{T.PREFIX}Bank - {T.ABBR}"),
+             "Mobile Banking": ("Bank", f"{T.PREFIX}Bank - {T.ABBR}"), "E-wallet": ("General", f"{T.PREFIX}Wallet - {T.ABBR}")}
     for mode, (typ, acct) in modes.items():
-        accounts = [{"company": "Test Pharmacy", "default_account": acct}]
+        accounts = [{"company": T.COMPANY, "default_account": acct}]
         if erp.doc("Mode of Payment", mode).get("data"):
             r = erp.update("Mode of Payment", mode, {"accounts": accounts})
             assert "_error" not in r, r

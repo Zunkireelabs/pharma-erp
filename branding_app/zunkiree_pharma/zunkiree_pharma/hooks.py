@@ -1,7 +1,7 @@
 app_name = "zunkiree_pharma"
-app_title = "Zunkiree Pharma"
+app_title = "Zunkiree ERP"
 app_publisher = "Zunkiree"
-app_description = "Branding for Zunkiree Pharma"
+app_description = "Branding for Zunkiree ERP"
 app_email = "noreply@example.com"
 app_license = "mit"
 
