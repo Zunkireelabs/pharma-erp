@@ -84,6 +84,10 @@ jobs:
             fi
             echo "Disk OK: ${FREE_GB} GB free"
 
+            # Old address stays an alias of site frontend: make the link BEFORE the web container restarts (no 404 gap).
+            # Only when the backend runs and the site exists; otherwise skip (create-site makes it on a first deploy).
+            docker compose exec -T backend test -d sites/frontend 2>/dev/null && docker compose exec -T backend ln -sfn frontend sites/pharma-inventory.zunkireelabs.com || true
+
             # Build the image ONCE (only backend has build:), then start everything from it
             docker compose build backend
             docker compose up -d --remove-orphans
