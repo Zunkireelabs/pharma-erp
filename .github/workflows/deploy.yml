@@ -84,6 +84,10 @@ jobs:
             fi
             echo "Disk OK: ${FREE_GB} GB free"
 
+            # Old address stays an alias of site frontend: make the link BEFORE the web container restarts (no 404 gap).
+            # Only when the backend runs and the site exists; otherwise skip (create-site makes it on a first deploy).
+            docker compose exec -T backend test -d sites/frontend 2>/dev/null && docker compose exec -T backend ln -sfn frontend sites/pharma-inventory.zunkireelabs.com || true
+
             # Build the image ONCE (only backend has build:), then start everything from it
             docker compose build backend
             docker compose up -d --remove-orphans
@@ -96,15 +100,8 @@ jobs:
               exit 1
             fi
 
-            # Install our branding app once, then update the database to the new code
-            if ! docker compose exec -T backend bench --site frontend list-apps | grep -q zunkiree_pharma; then
-              docker compose exec -T backend bench --site frontend install-app zunkiree_pharma
-            fi
-            docker compose exec -T backend bench --site frontend set-config host_name "https://${{ vars.PROD_DOMAIN }}"
-            docker compose exec -T backend bench --site frontend migrate
-            # the live site was created before this line existed and a new site starts with the scheduler OFF: switch it on (safe to repeat)
-            docker compose exec -T backend bench --site frontend enable-scheduler
-            docker compose exec -T backend bench --site frontend clear-cache
+            # Update EVERY site (all business sites in the sites folder): install the branding app if missing, host_name, migrate, scheduler, clear-cache
+            docker compose exec -T -e PROD_DOMAIN="${{ vars.PROD_DOMAIN }}" backend bash -s < scripts/deploy_sites.sh
 
             echo "Waiting for container to be healthy..."
             sleep 10
