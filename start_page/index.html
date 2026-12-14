@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zunkiree ERP</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; background: #f4f6fa; color: #1b2430; }
+  main { width: 100%; max-width: 360px; margin: 16px; padding: 28px 24px; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); text-align: center; }
+  img { width: 72px; height: 72px; }
+  h1 { font-size: 1.4rem; margin: 8px 0 20px; }
+  input, button { width: 100%; box-sizing: border-box; font-size: 1rem; padding: 12px; border-radius: 8px; }
+  input { border: 1px solid #b8c1cf; }
+  button { margin-top: 12px; border: 0; background: #1f5fd1; color: #fff; cursor: pointer; }
+  #msg { min-height: 1.4em; margin: 12px 0 0; color: #b3261e; }
+</style>
+</head>
+<body>
+<main>
+  <img src="logo.svg" alt="">
+  <h1>Zunkiree ERP</h1>
+  <form id="f" autocomplete="off">
+    <label for="org" hidden>Organization name</label>
+    <input id="org" placeholder="Organization name" autofocus>
+    <button type="submit">Continue</button>
+  </form>
+  <p id="msg" role="alert"></p>
+</main>
+<script src="lookup.js"></script>
+<script>
+  const msg = document.getElementById("msg");
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    msg.textContent = "";
+    let list = {};
+    try { list = await (await fetch("businesses.json", { cache: "no-store" })).json(); } catch (err) { /* empty list: nothing is found */ }
+    const url = lookup(document.getElementById("org").value, list);
+    if (url) location.assign(url); else msg.textContent = "Organization not found";
+  });
+</script>
+</body>
+</html>
