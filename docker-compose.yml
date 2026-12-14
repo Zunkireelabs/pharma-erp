@@ -135,6 +135,38 @@ services:
       # Service port (ERPNext's nginx listens on 8080)
       - "traefik.http.services.pharma-erp-prod.loadbalancer.server.port=8080"
 
+  # Start page at erp.zunkireelabs.com: static files from start_page/ (see start_page/README.md). Traefik v2 labels, own names (pharma-erp-start*).
+  start-page:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+    networks:
+      - hosting
+    volumes:
+      - ./start_page:/usr/share/nginx/html:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=hosting"
+      # HTTPS router (certificate by Let's Encrypt HTTP-01 on the first visit)
+      - "traefik.http.routers.pharma-erp-start.rule=Host(`erp.zunkireelabs.com`)"
+      - "traefik.http.routers.pharma-erp-start.entrypoints=websecure"
+      - "traefik.http.routers.pharma-erp-start.tls=true"
+      - "traefik.http.routers.pharma-erp-start.tls.certresolver=letsencrypt"
+      # HTTP → HTTPS redirect
+      - "traefik.http.routers.pharma-erp-start-http.rule=Host(`erp.zunkireelabs.com`)"
+      - "traefik.http.routers.pharma-erp-start-http.entrypoints=web"
+      - "traefik.http.routers.pharma-erp-start-http.middlewares=pharma-erp-start-redirect"
+      - "traefik.http.middlewares.pharma-erp-start-redirect.redirectscheme.scheme=https"
+      - "traefik.http.services.pharma-erp-start.loadbalancer.server.port=80"
+
   websocket:
     <<: [*erp, *after_configurator]
     deploy:
