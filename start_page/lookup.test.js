@@ -12,5 +12,5 @@ for (const bad of ["", "   ", null, undefined, "unknown", "nexa.evil.com", "../"
 }
 assert.strictEqual(lookup("x", { x: "http://plain.example" }), null);   // only https addresses
 assert.strictEqual(lookup("x", { x: 5 }), null);
-for (const url of Object.values(list)) assert.ok(/^https:\/\/[a-z0-9.-]+\.zunkireelabs\.com$/.test(url), "list entry outside zunkireelabs.com: " + url);
+for (const url of Object.values(list)) assert.ok(/^https:\/\/([a-z0-9-]+\.erp|pharma-inventory)\.zunkireelabs\.com$/.test(url), "list entry is not <name>.erp.zunkireelabs.com (or the old pharma-inventory address): " + url);
 console.log("lookup ok");
