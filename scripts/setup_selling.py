@@ -2,18 +2,19 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import erp
+import tenant as T
 
 DEFAULT_MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "selling_manifest.json")
 CREDIT = {"limit": 500, "days": 30}  # default credit limit (Rs) and credit period (days) for every customer; edit here, re-run setup_selling.py
-CREDIT_TEMPLATE = "TEST-Credit 30 days"
-CS_NAME = "TEST-Sales Invoice credit needs phone"
-PRICE_CS_NAME = "TEST-Purchase Receipt selling price"
-POLICY = "TEST-Return Policy"
-REPORTS = ["TEST-Medicines with no selling price", "TEST-MRP drift", "TEST-MRP mismatch (older batch dearer)", "TEST-Credit bills, customer has no phone"]
-DDA, PAN, PHONE = "TEST-DDA-0000", "TEST-PAN-000000000", "+977-0000000000"  # placeholders until the shop gives the real numbers
-TAX_TEMPLATE = "Nepal Tax - TP"
-PROFILE = "TEST-Counter-1"
-COMPANY = "Test Pharmacy"
+CREDIT_TEMPLATE = T.PREFIX + "Credit 30 days"
+CS_NAME = T.PREFIX + "Sales Invoice credit needs phone"
+PRICE_CS_NAME = T.PREFIX + "Purchase Receipt selling price"
+POLICY = T.PREFIX + "Return Policy"
+REPORTS = [T.PREFIX + n for n in ("Medicines with no selling price", "MRP drift", "MRP mismatch (older batch dearer)", "Credit bills, customer has no phone")]
+DDA, PAN, PHONE = ("TEST-DDA-0000", "TEST-PAN-000000000", "+977-0000000000") if T.DEMO else (None, None, None)  # placeholders until the shop gives the real numbers
+TAX_TEMPLATE = f"Nepal Tax - {T.ABBR}"
+PROFILE = T.PREFIX + "Counter-1"
+COMPANY = T.COMPANY
 
 
 def _path():
@@ -293,10 +294,10 @@ def setup_credit_role_and_controller() -> None:
 
 def setup_credit_defaults() -> None:
     """Company default credit limit and default credit period (payment terms: pay within N days) from the CREDIT block."""
-    ensure_doc("Payment Term", "TEST-" + str(CREDIT["days"]) + " days", {"payment_term_name": "TEST-" + str(CREDIT["days"]) + " days", "invoice_portion": 100,
+    ensure_doc("Payment Term", T.PREFIX + str(CREDIT["days"]) + " days", {"payment_term_name": T.PREFIX + str(CREDIT["days"]) + " days", "invoice_portion": 100,
                "due_date_based_on": "Day(s) after invoice date", "credit_days": CREDIT["days"]})
     ensure_doc("Payment Terms Template", CREDIT_TEMPLATE, {"template_name": CREDIT_TEMPLATE, "terms": [
-        {"payment_term": "TEST-" + str(CREDIT["days"]) + " days", "invoice_portion": 100, "due_date_based_on": "Day(s) after invoice date", "credit_days": CREDIT["days"]}]})
+        {"payment_term": T.PREFIX + str(CREDIT["days"]) + " days", "invoice_portion": 100, "due_date_based_on": "Day(s) after invoice date", "credit_days": CREDIT["days"]}]})
     c = erp.doc("Company", COMPANY)["data"]
     for field, new in (("credit_limit", CREDIT["limit"]), ("payment_terms", CREDIT_TEMPLATE)):
         if c.get(field) != new:
@@ -328,7 +329,7 @@ def setup_credit_permissions() -> None:
 def setup_credit_customers() -> None:
     """Walk-in: Rs 0.01 limit = cash only (ERPNext reads a limit of 0 as 'no limit', so a tiny limit is what refuses credit).
     TEST-Credit Co: limit 500 (scenario S3)."""
-    for cust, limit in (("Walk-in", 0.01), ("TEST-Credit Co", CREDIT["limit"])):
+    for cust, limit in (("Walk-in", 0.01),) + ((("TEST-Credit Co", CREDIT["limit"]),) if T.DEMO else ()):
         r = erp.update("Customer", cust, {"credit_limits": [{"company": COMPANY, "credit_limit": limit}]})
         assert "_error" not in r, r
 
@@ -539,9 +540,10 @@ def main() -> None:
     setup_customer_fields()
     setup_walkin()
     setup_customer_type_default()
-    setup_seller()
-    setup_sales_only_user()
-    setup_no_phone_customer()
+    if T.DEMO:  # test users and test customers: never on a real shop
+        setup_seller()
+        setup_sales_only_user()
+        setup_no_phone_customer()
     setup_credit_role_and_controller()
     setup_credit_defaults()
     setup_credit_permissions()

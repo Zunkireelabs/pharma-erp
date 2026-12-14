@@ -9,13 +9,14 @@ Re-runnable. Everything made or changed is in selling_manifest.json (undo_sellin
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import erp
+import tenant as T
 import setup_purchasing as sp   # sp: the purchasing build's own records (grid columns, bonus scripts); ss: THIS build's records and manifest
 import setup_selling as ss
 
 UNIT_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit_rules.js")
 CHECKS_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "purchase_checks.js")
-REPORT = "TEST-Unit not in item table"
-ITEM_CS = "TEST-Item default units"
+REPORT = T.PREFIX + "Unit not in item table"
+ITEM_CS = T.PREFIX + "Item default units"
 MED, BAND, SYRUP = "TEST-UNIT-MED", "TEST-UNIT-BANDAGE", "TEST-UNIT-SYRUP"
 WHOLE_UNITS = ("Pcs", "Bottle", "Carton", "Tube", "Vial")  # units made here, whole numbers only (liquids are sold as whole bottles; no ml selling)
 
@@ -80,6 +81,8 @@ def setup_units_and_settings() -> None:
     for u in WHOLE_UNITS:
         ss.ensure_doc("UOM", u, {"uom_name": u, "enabled": 1, "must_be_whole_number": 1})
     for u in ("Strip", "Box"):
+        if not erp.doc("UOM", u).get("data"):  # a new empty site has no Strip/Box yet (the test site had them made by hand)
+            ss.ensure_doc("UOM", u, {"uom_name": u, "enabled": 1, "must_be_whole_number": 1})
         _restore_field("UOM", u, "must_be_whole_number", 1)
     _restore_field("Stock Settings", "Stock Settings", "stock_uom", "Pcs")
     _restore_field("Stock Settings", "Stock Settings", "allow_uom_with_conversion_rate_defined_in_item", 1)
@@ -137,7 +140,7 @@ def setup_scripts() -> None:
     sp.setup_client_scripts()  # the bonus/MRP scripts now carry unit_rules.js
     rule = open(UNIT_JS).read()
     for parent in ("Purchase Order", "Purchase Receipt", "Purchase Invoice"):
-        ss.ensure_doc("Client Script", f"TEST-{parent} units", {"dt": parent, "view": "Form", "enabled": 1, "script": rule + CHECK_JS.replace("DOCTYPE_NAME", parent)})
+        ss.ensure_doc("Client Script", f"{T.PREFIX}{parent} units", {"dt": parent, "view": "Form", "enabled": 1, "script": rule + CHECK_JS.replace("DOCTYPE_NAME", parent)})
     ss.ensure_doc("Client Script", ITEM_CS, {"dt": "Item", "view": "Form", "enabled": 1, "script": rule + ITEM_JS})
 
 
@@ -174,7 +177,7 @@ frappe.ui.form.on('Purchase Invoice', {
   }
 });
 """
-MISSING_REPORT = "TEST-Missing purchase details"
+MISSING_REPORT = T.PREFIX + "Missing purchase details"
 MISSING_SQL = """SELECT p.name AS `Document:Data:170`, 'Purchase Receipt' AS `Type:Data:130`, i.idx AS `Row:Int:50`, i.item_code AS `Item:Data:170`,
  CASE WHEN i.custom_expiry_date IS NULL THEN 'No expiry date' ELSE 'No MRP' END AS `Problem:Data:200`
 FROM `tabPurchase Receipt` p JOIN `tabPurchase Receipt Item` i ON i.parent = p.name
@@ -189,7 +192,7 @@ def setup_purchase_checks() -> None:
     an invoice needs the supplier's bill number. They run in the browser form (API and import can skip them), so a report lists what slipped through."""
     base = open(CHECKS_JS).read()
     for parent, body in (("Purchase Receipt", RECEIPT_CHECK_JS), ("Purchase Order", ORDER_CHECK_JS), ("Purchase Invoice", INVOICE_CHECK_JS)):
-        ss.ensure_doc("Client Script", f"TEST-{parent} checks", {"dt": parent, "view": "Form", "enabled": 1, "script": base + body})
+        ss.ensure_doc("Client Script", f"{T.PREFIX}{parent} checks", {"dt": parent, "view": "Form", "enabled": 1, "script": base + body})
     ss.ensure_doc("Report", MISSING_REPORT, {"report_name": MISSING_REPORT, "ref_doctype": "Purchase Receipt", "report_type": "Query Report", "is_standard": "No", "query": MISSING_SQL,
                                              "roles": [{"role": r} for r in ("Accounts Manager", "Accounts User", "Purchase Manager", "Stock Manager", "System Manager")]})
 
@@ -201,14 +204,14 @@ def default_sale_units() -> None:
             _restore_field("Item", it["name"], "sales_uom", "Strip")
 
 
-COUNTER_REPORT = "TEST-Counter staff not on the POS Profile"
+COUNTER_REPORT = T.PREFIX + "Counter staff not on the POS Profile"
 COUNTER_SQL = """SELECT u.name AS `User:Data:220`,
  IF(EXISTS (SELECT 1 FROM `tabHas Role` h2 WHERE h2.parent = u.name AND h2.parenttype = 'User' AND h2.role IN ('Sales Manager', 'System Manager')), 'Yes', 'No') AS `May open or close a POS session:Data:200`,
  'Not on the POS Profile user list: the opening dialog is empty' AS `Problem:Data:380`
 FROM tabUser u JOIN `tabHas Role` r ON r.parent = u.name AND r.parenttype = 'User' AND r.role = 'Sales User'
 WHERE u.enabled = 1 AND u.name NOT IN ('Administrator', 'Guest')
-  AND u.name NOT IN (SELECT pu.user FROM `tabPOS Profile User` pu WHERE pu.parent = 'TEST-Counter-1')
-ORDER BY u.name"""
+  AND u.name NOT IN (SELECT pu.user FROM `tabPOS Profile User` pu WHERE pu.parent = '__PROFILE__')
+ORDER BY u.name""".replace("__PROFILE__", T.PREFIX + "Counter-1")
 
 
 def setup_counter_staff_report() -> None:
@@ -260,11 +263,13 @@ def setup_mrp_columns() -> None:
 def apply() -> None:
     erp.login()
     setup_units_and_settings()
-    setup_test_items()
+    if T.DEMO:
+        setup_test_items()
     setup_grids_and_labels()
     setup_unit_boxes()
     setup_mrp_columns()
-    fill_test_item_boxes()
+    if T.DEMO:
+        fill_test_item_boxes()
     setup_scripts()
     setup_report()
     setup_purchase_checks()

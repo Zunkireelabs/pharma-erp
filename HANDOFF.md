@@ -1,4 +1,6 @@
-# Handoff (2026-12-02)
+# Handoff (2026-12-09)
+
+**Newest state is in "Status 2026-12-09" at the bottom; older sections below can be stale (image -7, live copy "NOT run").**
 
 ## Why this exists
 `../pharmacy-inventory` (InvenTree + Nexa) is live but InvenTree has no accounting. The owner said they need full accounting
@@ -175,7 +177,35 @@ What a counter sale does now: POS screen (`/desk/selling/point-of-sale`, Sales U
 - Backup to another machine is only PROPOSED (docs/deploy.md), not enabled.
 - Uncommitted app/script changes in the working tree that are not part of this task (hooks.py, brand.css/js, setup_*.py, verify_*.py, manifests, notes) must be committed before the first deploy or the live site will not have them.
 
-### Live copy of the local data (prepared 2026-12-04, NOT run; docs/data-copy.md)
+### Live copy of the local data (prepared 2026-12-04; WAS RUN on 2026-12-05, see Status 2026-12-09; docs/data-copy.md)
 - Plan (user's option B): restore a SANITISED backup of the local site into the live site, after the pipeline PR is merged and the deploy is green, with the user's explicit OK. The sanitised files and the new Administrator password are on the Mac in `~/pharma-erp-backups/2026-12-04-live-copy/` (outside the repo; `raw/` is the unsanitised backup: delete it afterwards).
-- Sanitised in a throwaway: Administrator gets a random password, the 7 test users are disabled, API keys and sessions removed. Left as they are: TEST- data, the company "Test Pharmacy", 3 real colleague accounts (enabled, strength unknown), and a local POS shift that must be closed on the live site before the first sale.
+- Sanitised in a throwaway: Administrator gets a random password, the 7 test users are disabled, API keys and sessions removed. Left as they are: TEST- data, the company "Test Pharmacy", the accounts (Administrator new strong password; **admin@gmail.com System Manager with a WEAK password that the first check missed: set a strong password or disable it**; anish@ and sadin@ enabled with NO password; anishbalami3636@ with a password of unknown strength; 7 test users disabled), and a local POS shift that must be closed on the live site before the first sale. Rule after the miss: inspection output is never filtered with an anchored match, and every user inspection cross-checks counted users == tabUser (docs/data-copy.md).
 - Full ordered commands, rollback (a backup of the live site is taken first) and what is unverified: docs/data-copy.md. Pipeline changes and first-time install on the live site: docs/deploy.md.
+
+## Status 2026-12-09 (replaces the stale lines above)
+- **Local:** image `zunkiree/pharma:v16.61.0-10`, 8 containers. Suites last green on -9 (selling 175/175, purchasing 80/80); NOT re-run on -10.
+- **Live** (https://pharma-inventory.zunkireelabs.com, server Kangchenjunga): live data copy was DONE on 2026-12-05 (cleaned copy of local data: company "Test Pharmacy", TEST- records). PR #5 (remove ERPNext/Frappe doc links, image -10) merged, deploy green, ping 200. The user has NOT yet confirmed "Learn more" is gone on the Item form. Live is testing: NO backups until the user says so.
+- **Git:** local branch `fix/remove-erpnext-doc-links` (already merged). Uncommitted: HANDOFF.md, notes/05-selling-build.md, docs/data-copy.md, docs/data-copy-handover.md, scripts/data-copy-postcheck.sh. New work: new branch from origin/main. Ask before commit/push.
+- **User to do:** hard-refresh live (Ctrl/Cmd+Shift+R) and check the Item UOMs tab; close old POS shift POS-OPE-2026-00006 on live; on the server `rm -r ~/pharma-restore` and delete `~/data-copy-postcheck.sh`.
+- **Never run `scripts/setup_*.py` on live** as they are (hard-coded "Test Pharmacy", create TEST- data).
+- **Q&A answers given (no changes made):**
+  - POS number on an item card = stock in the POS Profile's warehouse (green >10, orange 1-10, red 0). Its unit (Pcs or Strip) NOT checked.
+  - POS takes stock only from the warehouse on the POS Profile. That box accepts only a leaf warehouse (VERIFIED in container: filters is_group = 0, pos_profile.py throws "cannot be a group"), never a group.
+  - Shelves: way 1 = "Shelf no." in the receipt row pop-up (recommended, small shop). Way 2 = a NEW group warehouse "Store - TP" with shelf warehouses under it + Material Transfer; "Stores - TP" cannot become a group once it has stock (ERPNext rule, NOT tried here).
+  - Units: Default UOM = base unit (Pcs, locked once stock exists). Conversion factor = base units in ONE of that unit (Bundle = 20 -> 1 Bundle = 20 Pcs). Strip/Box come from the Details-tab boxes; other units are added by hand in the UOMs tab (create the UOM first). Default Sales/Purchase UOM only choose what shows first.
+  - Receipt columns: gear icon is per user; "Reset to default" restores the shop's 10 columns.
+  - Delivery Note is standard ERPNext, unused for counter sales. User said LEAVE IT (do not hide).
+- **Unverified:** non-leaf warehouse conversion block; POS with shelf warehouses; whether gear choices are per user or per browser; exact v16 Item-form labels; shelf no. visibility after receipt; emails/PDFs/error pages scanned for ERPNext/Frappe links; selling an expired batch; customer returns/credit notes; expiry write-off; POS close with cash shortfall.
+- **Open questions for the user:** add a "Pcs per Bundle" box on Item Details or keep the UOMs tab only? Test shelf/warehouse behaviour locally with TEST- warehouses? Run the 2 pending `zun` updates?
+- **Next:** (with OK) run selling then purchasing suites on -10 (never in parallel); teach cash/credit sale and POS close with shortfall on a local TEST- shift; build/plan customer returns first, then expiry write-off, cash-to-bank deposit. Before real shop use: production mode for setup scripts (or clean reset of live), remove "Test Pharmacy", passwords for the 2 colleague accounts, self-approval OFF, Shop Admin System Manager hole, hide Tax ID on Customer, counter staff on the POS profile, accountant questions.
+
+## Status 2026-12-13 (replaces the Local line and the Git line of the 2026-12-09 status)
+- **Local:** image `zunkiree/pharma:v16.61.0-11` (platform name "Zunkiree ERP"), 8 containers. Green on -11: selling 175/175, purchasing 80/80. Counts of 27 tables identical before and after.
+- **Git:** branch `feature/platform-name-zunkiree-erp`, all UNCOMMITTED (brand.json x2, hooks.py, erp.py, tenant.py, setup_company.py, setup_selling/units/purchasing.py, verify_selling.py, branding-app.override.yml, build_branding_image.py, docs). Commit, push and PR need the user's OK; never merge (a merge deploys live). Live still runs -10.
+- **Multi-tenant (docs/multi-tenant-plan.md):** phase 0 done locally; phase 2 (platform vs pack) partly: `scripts/tenant.py` (TENANT_COMPANY/ABBR/PREFIX/DEMO) + `scripts/setup_company.py` make a new empty site; proven on a throwaway site (0 TEST- records, only Administrator + Guest). Recipe: docs/add-a-business.md. New-site order: setup_company, setup_purchasing, setup_selling.
+- **Decided addresses:** start page `erp.zunkireelabs.com`; each business `<business>.pharma.zunkireelabs.com` (wildcard DNS and certificate needed); `pharma-inventory.zunkireelabs.com` stays as an alias of site `frontend`. Tested locally: with `FRAPPE_SITE_NAME_HEADER` removed, an alias works only with a link `sites/<alias> -> frontend` in the sites volume (else 404). Not tested: Traefik, sockets, pipeline creating the link.
+- **Per-site undo lists:** `SELLING_MANIFEST` / `PURCHASING_MANIFEST` env variables (already in the scripts) must be set for a new site, else its entries land in the tracked manifests of the test site (this happened once on a throwaway and was reverted).
+- **Fixed for empty sites:** Strip/Box units, role Purchase Approver, approval workflow states/actions are now created when missing (they had been made by hand on the test site).
+- **Suites rewrite `scripts/selling_manifest.json`** (new branding record ids); decide before commit whether to include it.
+- **Next / open:** several sites in one stack (phase 1), pipeline for many sites (phase 5), infra (phase 6), branding on a new site, address step with real SHOP_ADDRESS, hand-over of live to Nexa only with the lead's and the user's OK.
+

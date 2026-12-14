@@ -1272,8 +1272,8 @@ def test_brand_files():
     b = json.load(open(BRAND_JSON))
     path = os.path.join(ROOT, b.get("logo", ""))
     info = _png_info(open(path, "rb").read()) if os.path.exists(path) else None
-    ok = (sorted(b) == ["logo", "name", "tile_logo"] and b["name"] == "Zunkiree Pharma" and b["logo"] == LOGO_FILE and b["tile_logo"] == LOGO_FILE and info == (400, 400, 8, 6))
-    check("brand.json: name 'Zunkiree Pharma'; logo AND tile_logo are assets/logo-main.png (login page, navbar, favicon, splash, apps tile and the top-left rail logo: one valid 400x400 RGBA PNG)", ok, f"{b} {info}")
+    ok = (sorted(b) == ["logo", "name", "tile_logo"] and b["name"] == "Zunkiree ERP" and b["logo"] == LOGO_FILE and b["tile_logo"] == LOGO_FILE and info == (400, 400, 8, 6))
+    check("brand.json: name 'Zunkiree ERP'; logo AND tile_logo are assets/logo-main.png (login page, navbar, favicon, splash, apps tile and the top-left rail logo: one valid 400x400 RGBA PNG)", ok, f"{b} {info}")
 
 
 def test_logo_png_served_and_used_as_favicon():
@@ -1340,7 +1340,7 @@ def test_brand_follows_the_file():
     finally:
         sb.apply(BRAND_JSON)
     back = erp.doc("System Settings", "System Settings")["data"].get("app_name") == real["name"]
-    check("changing the name in the brand file and re-running changes the settings; re-running with the real file puts 'Zunkiree Pharma' back", changed and back, "")
+    check("changing the name in the brand file and re-running changes the settings; re-running with the real file puts 'Zunkiree ERP' back", changed and back, "")
 
 
 def test_branding_undo_and_redo():
@@ -1366,9 +1366,9 @@ def test_branding_undo_and_redo():
             except Exception as e:
                 print("branding re-apply failed, retrying:", repr(e)[:80]); time.sleep(8)
     ws, ns, sy = _brand_state()
-    again = (sy.get("app_name") == "Zunkiree Pharma" and bool(ws.get("app_logo")) and all(x.get("hidden") for x in ns["help_dropdown"])
+    again = (sy.get("app_name") == "Zunkiree ERP" and bool(ws.get("app_logo")) and all(x.get("hidden") for x in ns["help_dropdown"])
              and ws.get("splash_image") == ws.get("app_logo"))
-    check("undo gives back ERPNext's own names and the Help menu; applying again restores Zunkiree Pharma, the logo and the hidden Help menu", undone and again, detail)
+    check("undo gives back ERPNext's own names and the Help menu; applying again restores Zunkiree ERP, the logo and the hidden Help menu", undone and again, detail)
 
 
 def _splash_image_in(html):
@@ -1724,7 +1724,7 @@ def test_credit_part_paid_and_bypass():
 
 
 # ---------- Task 13: branding app and image (build only; nothing on the running site) ----------
-IMAGE = "zunkiree/pharma:v16.61.0-10"
+IMAGE = "zunkiree/pharma:v16.61.0-11"
 APP_DIR = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP_DIR, "zunkiree_pharma")
 
@@ -1885,7 +1885,7 @@ def test_apps_screen_only_ours():
     res = {"Administrator": _get_apps_as(), "test-shopadmin": _get_apps_as("test-shopadmin@example.com")}
     ok = all(isinstance(r, list) and len(r) == 1 and r[0]["name"] == "erpnext" and r[0]["title"] == brand["name"] and r[0]["logo"].endswith("/images/logo-main.png")
              and r[0]["route"] == "/desk/home" for r in res.values())
-    check("apps screen data: for Administrator and for a shop user the API returns exactly one app, titled 'Zunkiree Pharma' with the Z logo (no ERPNext, no Framework)", ok,
+    check("apps screen data: for Administrator and for a shop user the API returns exactly one app, titled 'Zunkiree ERP' with the Z logo (no ERPNext, no Framework)", ok,
           str({k: [(x["name"], x["title"]) for x in v] if isinstance(v, list) else v for k, v in res.items()})[:200])
 
 

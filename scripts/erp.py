@@ -34,7 +34,8 @@ def admin_password():
 def test_password():
     return secret("TEST_USER_PASSWORD")
 
-BASE = "http://127.0.0.1:8080"
+BASE = os.environ.get("ERP_BASE", "http://127.0.0.1:8080")
+HOST = os.environ.get("ERP_HOST")  # the site (address) to open when one server holds several; unset = the one site
 cj = http.cookiejar.CookieJar()
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
 
@@ -44,7 +45,7 @@ def call(method, path, body=None, params=None):
     if params:
         url += "?" + urllib.parse.urlencode({k: json.dumps(v) if isinstance(v, (list, dict)) else v for k, v in params.items()})
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json", **({"Host": HOST} if HOST else {})})
     try:
         with op.open(req, timeout=120) as r:
             return json.loads(r.read() or b"{}")
