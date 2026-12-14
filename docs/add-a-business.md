@@ -51,7 +51,7 @@ alias work: `ln -s frontend sites/<alias-address>` inside the sites volume (e.g.
 The link lives in the volume; the pipeline must create it (not done).
 
 ## Two one-line edits per business (address and start page)
-1. In `docker-compose.yml`, add the address to the rule of BOTH frontend routers (`pharma-erp-prod`, `pharma-erp-prod-http`), Traefik v2 form: `Host(`pharma-inventory.zunkireelabs.com`) || Host(`<name>.erp.zunkireelabs.com`)`. The site folder name must be exactly that address. Let's Encrypt (HTTP-01) issues the certificate at the first visit (limit 50 per week per domain; no wildcard certificate).
+1. In `docker-compose.yml`, add the address to the rule of BOTH frontend routers (`pharma-erp-prod`, `pharma-erp-prod-http`), Traefik v2 form: `Host(`pharma-inventory.zunkireelabs.com`) || Host(`<name>.erp.zunkireelabs.com`)`. The site folder name must be exactly that address. Let's Encrypt (HTTP-01) issues the certificate by itself when the new router appears, about a minute after the web container restarts (limit 50 per week per domain; no wildcard certificate).
 2. In `start_page/businesses.json`, add `"<name>": "https://<name>.erp.zunkireelabs.com"`.
 Both go in with the PR that creates the business. Details: `docs/deploy.md`, "Addresses and certificates".
 
