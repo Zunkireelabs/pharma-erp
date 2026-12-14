@@ -67,6 +67,7 @@ services:
           # a new site starts with the scheduler OFF (no background jobs): switch it on once
           bench --site frontend enable-scheduler;
         fi;
+        ln -sfn frontend sites/pharma-inventory.zunkireelabs.com;
     environment:
       ERP_ADMIN_PASSWORD: ${PROD_ERP_ADMIN_PASSWORD}
       DB_ROOT_PASSWORD: ${PROD_DB_ROOT_PASSWORD}
@@ -102,7 +103,7 @@ services:
     environment:
       BACKEND: backend:8000
       SOCKETIO: websocket:9000
-      FRAPPE_SITE_NAME_HEADER: frontend
+      # no FRAPPE_SITE_NAME_HEADER: nginx picks the site from the address (Host header); sites/<address> must exist
       TRUST_UPSTREAM_FORWARDED_PROTO: "on"   # Traefik handles HTTPS
       UPSTREAM_REAL_IP_ADDRESS: 0.0.0.0/0
       UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
@@ -113,7 +114,7 @@ services:
       - backend
       - websocket
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/api/method/ping"]
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "-H", "Host: frontend", "http://127.0.0.1:8080/api/method/ping"]   # the site is picked by Host: without it the check gets 404
       interval: 30s
       timeout: 10s
       retries: 3
@@ -122,12 +123,12 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=hosting"
       # HTTPS router
-      - "traefik.http.routers.pharma-erp-prod.rule=Host(`pharma-inventory.zunkireelabs.com`)"
+      - "traefik.http.routers.pharma-erp-prod.rule=(Host(`pharma-inventory.zunkireelabs.com`) || HostRegexp(`^[a-z0-9-]+\\.erp\\.zunkireelabs\\.com$$`))"
       - "traefik.http.routers.pharma-erp-prod.entrypoints=websecure"
       - "traefik.http.routers.pharma-erp-prod.tls=true"
       - "traefik.http.routers.pharma-erp-prod.tls.certresolver=letsencrypt"
       # HTTP → HTTPS redirect
-      - "traefik.http.routers.pharma-erp-prod-http.rule=Host(`pharma-inventory.zunkireelabs.com`)"
+      - "traefik.http.routers.pharma-erp-prod-http.rule=(Host(`pharma-inventory.zunkireelabs.com`) || HostRegexp(`^[a-z0-9-]+\\.erp\\.zunkireelabs\\.com$$`))"
       - "traefik.http.routers.pharma-erp-prod-http.entrypoints=web"
       - "traefik.http.routers.pharma-erp-prod-http.middlewares=pharma-erp-prod-redirect"
       - "traefik.http.middlewares.pharma-erp-prod-redirect.redirectscheme.scheme=https"

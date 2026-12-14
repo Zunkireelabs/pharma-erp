@@ -2,11 +2,16 @@
 
 Plain words. **A merge to `main` updates the live shop.** The pipeline is the team's (CI/CD master guide): `.github/workflows/ci.yml`, `deploy.yml`, `rollback.yml`, `docker-compose.yml`. This page says what our feature branch **adds** to it, why, and what to do the first time.
 
-## What our branch changes in the team's pipeline (4 lines, for a fast review)
+## What our branch changes in the team's pipeline (for a fast review)
 | File | Change | Why |
 |---|---|---|
 | `docker-compose.yml` (`create-site`) | after `new-site`: `bench --site frontend enable-scheduler` | A new ERPNext site starts with the scheduler **off** (no background jobs). Found by testing a throwaway copy. |
 | `.github/workflows/deploy.yml` | after `migrate`: `bench --site frontend enable-scheduler` | The live site was created before that line existed. The command is safe to repeat. |
+| `docker-compose.yml` (`frontend`) | `FRAPPE_SITE_NAME_HEADER: frontend` removed | The site is now chosen by the address (Host header), so several businesses can share the stack. |
+| `docker-compose.yml` (`frontend` health check) | sends `Host: frontend` | Without the header the check would ask for site `127.0.0.1` and get 404 (the deploy waits for "healthy"). |
+| `docker-compose.yml` (`create-site`) | `ln -sfn frontend sites/pharma-inventory.zunkireelabs.com` | The old address stays an alias of site `frontend` (a symlink is not a site for bench: no double migrate, no double scheduler). Safe to repeat. |
+| `docker-compose.yml` (Traefik rules, both routers) | `Host(old address) \|\| HostRegexp(^[a-z0-9-]+\.erp\.zunkireelabs\.com$)` | The web service also answers every `<business>.erp.zunkireelabs.com`. Certificate resolver line unchanged. |
+| `.github/workflows/deploy.yml` + new `scripts/deploy_sites.sh` | the per-site steps (install branding app if missing, `host_name`, `migrate`, `enable-scheduler`, `clear-cache`) moved into the script and run for EVERY site | A new business needs no workflow edit. |
 
 Everything else already in the team's pipeline is kept as is and was **tested** (below): the backup before every deploy, the 15 GB disk guard, one image build from `frappe_docker/Dockerfile.pharma` (context `branding_app/`), the patched POS screen mount, waiting for `create-site`, installing `zunkiree_pharma` if it is missing, `host_name`, `migrate`, `clear-cache`, the memory limits.
 The branch also adds the **app and configuration code** itself (branding app, setup scripts, tests, docs) and the new logo (`assets/logo-main.png`, also baked into `branding_app/.../public/images/`).
@@ -24,6 +29,24 @@ Nothing to do by hand. When the PR is merged, `deploy.yml`:
 After this the live site has our **code** (branding app, POS patch), but still an **empty database**: no shop settings, no medicines. How to bring the data over: `docs/data-copy.md` (a separate step that needs the user's explicit OK).
 
 **Trap (also in HANDOFF.md):** after any change to the app's `hooks.py`, the site keeps the old hooks in its cache across restarts. `clear-cache` runs in every deploy, which covers it.
+
+## Many businesses on one stack (DRAFT, not deployed)
+- **Sites:** each business is a folder `sites/<address>` (e.g. `sites/nexa.erp.zunkireelabs.com`), made once by hand with the recipe in `docs/add-a-business.md`. The folder name IS the address; nginx picks the site from the Host header. An address with no folder gets **404 "does not exist"**.
+- **Every deploy** runs `scripts/deploy_sites.sh` inside `backend`. It takes bench's own site list (`frappe.utils.get_sites`: folders with a `site_config.json`, symlinks skipped) and for each site: installs `zunkiree_pharma` if missing, sets `host_name` (`https://$PROD_DOMAIN` for `frontend`, `https://<folder name>` for the others), `migrate`, `enable-scheduler`, `clear-cache`. A failing site stops the deploy (`set -e`): the sites after it are not updated, and the deploy shows red.
+- **Branding app on every site:** the script installs `zunkiree_pharma` on every site it finds. Per-business logo/name is not decided yet.
+- A deploy updates all businesses at once; a bad update hits all (see Roll back).
+
+### The user's to-do list (DNS, certificate, Traefik, start page): none of it is done by this branch
+1. **DNS:** `erp.zunkireelabs.com` and `*.erp.zunkireelabs.com` pointing at the server.
+2. **Wildcard certificate:** Let's Encrypt gives wildcards only with the **DNS challenge**. In Traefik, a certificate resolver with `dnsChallenge` (your DNS provider and its API token, kept in Traefik's own secrets, never in this repo). Our label `tls.certresolver=letsencrypt` points at the resolver named `letsencrypt`: either that one gets the DNS challenge, or tell us the resolver's name and we change the label. Also add on the HTTPS router (needed for a wildcard): `traefik.http.routers.pharma-erp-prod.tls.domains[0].main=erp.zunkireelabs.com` and `traefik.http.routers.pharma-erp-prod.tls.domains[0].sans=*.erp.zunkireelabs.com`. Not added by us because the resolver is yours.
+3. **Traefik version:** our rule uses the Traefik **v3** `HostRegexp` form (a plain regex). Traefik v2 needs `HostRegexp(`{sub:[a-z0-9-]+}.erp.zunkireelabs.com`)` instead. Please check the version on the server.
+4. **Entrypoints:** `web` (80) and `websecure` (443) as today; nothing new.
+5. **Start page** (`start_page/`, see its README): serve the folder at `erp.zunkireelabs.com` (any static host; this stack does not serve it). `erp.zunkireelabs.com` itself is NOT matched by the web service rule (only `*.erp...`), so there is no clash.
+6. **Memory:** every extra site adds database and cache use; check spare RAM before the first extra business.
+7. **Each new business:** create the site by the recipe, then add its address to `start_page/businesses.json`.
+
+### Backups for many sites (backups are still OFF; this is only how it would look)
+Today's pre-deploy backup and the nightly proposal below cover site `frontend` only. For all sites, the same loop as `deploy_sites.sh`: `for s in $(env/bin/python -c "import frappe.utils as u; print(*u.get_sites('sites'))"); do bench --site "$s" backup --with-files; done` (inside `backend`, folder `sites/<s>/private/backups`). The restore recipe below works per site by replacing `frontend` with the folder name. Switching backups on remains the user's decision.
 
 ## Roll back
 Code and image only. Data is not rolled back.
@@ -54,4 +77,9 @@ A pharmacy ledger must not live on one disk. Proposal for the team to approve: a
 | A second deploy | no container recreated, "already installed: skipped", patched POS file still served |
 | Scheduler | enabled by the new line |
 | `migrate`, `clear-cache`, `bench backup --with-files`, `bench restore` | all work (data made after the backup was gone after the restore) |
-| **Not verified from here** | the GitHub Actions run itself, SSH, Traefik routing and certificate, the `hosting` network, server memory/disk/build time |
+| **Many sites (throwaway copy of `docker-compose.yml`, project `pharma-erp-tmp5`, removed afterwards):** `docker compose config`, `actionlint` on `deploy.yml` and `rollback.yml` | exit 0 / exit 0; rendered Traefik label has a single `$` |
+| Web container health check | `healthy` in the throwaway |
+| Same, two sites (`frontend`, `nexa.erp.zunkireelabs.com`), `scripts/deploy_sites.sh` run twice | both migrated, `zunkiree_pharma` installed on both, `host_name` right on both, scheduler on for both; the alias was **not** listed as a site; second run rc 0 |
+| Same, by address through the web container (Host header) | `frontend`, `nexa.erp...` and `pharma-inventory...` answer 200; a marker note made on each site shows only on its own address, and the old address shows `frontend`'s note; unknown `other.erp...` = 404 "does not exist"; static files 200 on both sites |
+| Counts of 27 doctypes on `frontend` before/after, and on the real local stack before/after | identical / identical |
+| **Not verified from here** | the GitHub Actions run itself, SSH, Traefik routing and certificate (the Traefik regex rule was only rendered, never run; the throwaway had no Traefik), cookies/websocket through a second address, the `hosting` network, server memory/disk/build time, the `rollback.yml` run (unchanged; it backs up `frontend` only) |
