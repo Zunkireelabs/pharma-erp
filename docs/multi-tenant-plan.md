@@ -2,7 +2,7 @@
 
 Goal: one running system, many separate businesses (tenants). First new tenant: **Nexa Pharmacy** (empty start, real shop details).
 Decided by the lead: platform name is **Zunkiree ERP**; organization name is typed first, then the user is sent to that business's own address and logs in there.
-Addresses (decided by the lead): start page `erp.zunkireelabs.com`; each business `<business>.<type>.zunkireelabs.com`, e.g. `nexa.pharma.zunkireelabs.com` (wildcard `*.pharma.zunkireelabs.com`; every new business type needs its own wildcard DNS + certificate). The present test site stays at `pharma-inventory.zunkireelabs.com` (to be registered as an address alias of site `frontend`; unverified, test in phase 1).
+Addresses (decided by the lead): start page `erp.zunkireelabs.com`; each business `<business>.erp.zunkireelabs.com`, e.g. `nexa.erp.zunkireelabs.com` (one wildcard `*.erp.zunkireelabs.com`; the business type is NOT in the address, "pharma" is only the name of the pack). Changed by the user on 2026-12-14: the earlier `<business>.pharma.zunkireelabs.com` idea is dropped. The present test site stays at `pharma-inventory.zunkireelabs.com` (to be registered as an address alias of site `frontend`; unverified, test in phase 1).
 Still to confirm: Nexa starts empty (assumed yes).
 
 ## Rules for the whole plan
@@ -21,7 +21,7 @@ Still to confirm: Nexa starts empty (assumed yes).
 | 3 | "Add a business" recipe | One documented command list: create site, install apps, platform setup, pack, shop details | A third throwaway site is made from the recipe only | none |
 | 4 | Organization-name start page | One box at a fixed address; lookup list name to business address; "not found" shows nothing else | Typing a known name lands on that business's login; unknown name shows only "organization not found" | none |
 | 5 | Pipeline for many sites | Deploy runs migrate, clear-cache, scheduler for every site, not only `frontend`; backup step covers every site (when backups are switched on) | Workflow linted (`actionlint`); dry run on a throwaway stack | Hardik owns the pipeline: review |
-| 6 | Infra for live | DNS for `erp.zunkireelabs.com` and wildcard `*.pharma.zunkireelabs.com`, wildcard HTTPS (DNS challenge in Traefik), spare memory checked, GitHub secret for Nexa admin password | Infra confirms in writing | Hardik / infra |
+| 6 | Infra for live | DNS for `erp.zunkireelabs.com` and `*.erp.zunkireelabs.com` plus a wildcard certificate (DNS challenge in Traefik), done by the user, spare memory checked, GitHub secret for Nexa admin password | Infra confirms in writing | Hardik / infra |
 | 7 | Nexa Pharmacy on live | New site from the recipe; real shop details (name, PAN, DDA, phone, address); site `frontend` unchanged | Login works at Nexa's address; first site counts unchanged | User's explicit OK |
 
 ## Order and branches

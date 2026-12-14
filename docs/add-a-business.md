@@ -9,7 +9,7 @@ NOT yet proven: several sites in ONE stack, the live server, and the branding ap
 | Variable | Meaning | Example |
 |---|---|---|
 | `ERP_BASE` | address of the new site's server | `http://127.0.0.1:8081` |
-| `ERP_HOST` | only when ONE server holds several sites: the site's folder name (sent as the Host header) | `nexa.pharma.example` |
+| `ERP_HOST` | only when ONE server holds several sites: the site's folder name (sent as the Host header) | `nexa.erp.example` |
 | `TENANT_COMPANY` / `TENANT_ABBR` | company name and its short code | `Nexa Pharmacy` / `NP` |
 | `TENANT_PREFIX` | start of every setup record's name; empty for a real shop | `""` |
 | `TENANT_DEMO` | `0` = no test users, no TEST- customers or items, no fake DDA/PAN/phone | `0` |
