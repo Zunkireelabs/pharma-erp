@@ -3,7 +3,7 @@
 **Status: prepared, NOT run.** Nothing in this page has been run on the server. It needs (1) the pipeline PR merged and the deploy green, and (2) the user's explicit OK. The whole sequence (steps 3 to 6, with the sanitised files) was run and checked on a throwaway local copy of the same stack (restore, `migrate`, scheduler on, three apps listed, ping = pong, Administrator login with the new password = 200, no test user enabled). Only the **server-side parts** (user, address, folder, disk, Traefik) are unverified.
 
 ## What this does, in one paragraph
-The live site (https://pharma-inventory.zunkireelabs.com) is an empty ERPNext. The user chose to make it the same as the local test system by restoring a backup of the local database and files into it. The local database contains TEST- records, test users and weak passwords, so the backup was **sanitised first, in a throwaway copy**, and only the sanitised set leaves this computer.
+The live site (https://pharma-inventory.zunkireelabs.com) is an empty ERPNext. The user chose to make it the same as the local test system by restoring a backup of the local database and files into it. The local database contains TEST- records, test users and weak passwords, so the backup was **sanitised first, in a throwaway copy**, and only the sanitised set leaves this computer. (The first sanitising missed one account, `admin@gmail.com`: see "What went wrong" below.)
 
 ## Where the files are (on the Mac, outside the repo, never committed)
 `~/pharma-erp-backups/2026-12-04-live-copy/`
@@ -18,17 +18,30 @@ The live site (https://pharma-inventory.zunkireelabs.com) is an empty ERPNext. T
 | Item | Before | After (checked) |
 |---|---|---|
 | Administrator password | the local one, 5 characters | random 24-character value (in `ADMIN-PASSWORD.txt`); login with it = 200, the old one = 401 |
+| **admin@gmail.com** (System Manager, 43 roles, the setup-wizard account) | **NOT sanitised: my first check missed it** (see "What went wrong") | its password is **weak**: it matches one of 38 very common guesses. **Must be fixed before or right after the copy** (set a strong password or disable it) |
 | 7 test users (test-seller, test-salesonly, test-shopadmin, test-approver, test-accounts, test-staff, test-newstaff) | enabled; 6 of them with the shared test password | **disabled** and each given a random password nobody knows |
 | API keys and secrets | none existed | cleared anyway |
 | Login sessions and logs (sessions 5388, activity log 5417, access log 113, error log 149) | present | removed |
 | Plaintext passwords in the dump | | none: only hashes (checked: the shared test password and the local admin password do not appear in the dump) |
 
 **Left as they are (the user chose a straight copy, option B), please know:**
-- **3 real colleague accounts stay enabled** with the passwords they had locally: `anish@gmail.com`, `anishbalami3636@gmail.com`, `sadin@zunkireelabs.com`. None matched a known or trivial password, but their strength is unknown. Decide: keep, or disable and recreate them on the live site.
+- **Accounts after the copy (all 13 users of the local site, checked without a filter on 2026-12-05):**
+  | Account | State after the copy | Note |
+  |---|---|---|
+  | `Administrator` | enabled, **new random password** | System Manager |
+  | `admin@gmail.com` | enabled, **WEAK password (found 2026-12-05)** | System Manager with 43 roles: **set a strong password or disable it** before/just after the copy; the owner does it in the browser |
+  | `staff-account-1`, `staff-account-2` | enabled, **NO password set** | cannot log in until a password is set or reset |
+  | `owner-account` | enabled, a local password is set | strength unknown (not in a list of 38 common guesses) |
+  | the 7 test users | **disabled**, random passwords | test-seller, test-salesonly, test-shopadmin, test-approver, test-accounts, test-staff, test-newstaff |
+  | `Guest` | the ERPNext built-in | not a login |
 - **TEST- data stays** (18 items, 3 customers, 1 supplier, 2 doctors, 3 manufacturers, 9 reports, 14 Client Scripts, 3 workflows, 26 batches, 2 POS profiles), plus 30 sales invoices (25 submitted), 35 purchase receipts, 8 purchase invoices, 16 purchase orders, 12 payment entries, 64 stock ledger lines. Submitted documents cannot be deleted later. The company is named **"Test Pharmacy"** (abbreviation TP) and the accounts and warehouses end in "- TP".
 - **The shop's real details** (name, address, DDA, PAN, phone) are in the Company record and its Address (printed on the bill), and inside every submitted invoice. That is intended.
 - **A local POS shift is still open: `POS-OPE-2026-00006` (dated 2026-12-03).** After the copy the first sale will be refused ("Outdated POS Opening Entry") until someone closes it: Selling → POS Closing Entry → pick it → Submit.
 - Everything the local site had stays, including the credit rules, price rules and the Sales User rights on POS sessions.
+
+## What went wrong in the first sanitising check (2026-12-04) and the rule it created
+I listed the users with a script and filtered its output with a line that had to **start** with `USER`. The bench console prints its prompt in front of the **first** printed line (`In [2]: ... USER admin@gmail.com`), so that first line was thrown away. `admin@gmail.com` sorts first by name, so it was exactly the account that vanished from my list. I did it twice (the first check and the "final" re-check), and I wrote "no weak passwords" and "no such user". Both statements were wrong. I found it only because the live "enabled users" list showed the account. The wider guess list (38 guesses instead of my first 7) then showed its password is weak.
+**Rule from now on, for every inspection or sanitising run:** (1) print a blank line before the first result and search the output **without** an anchor, or print a marker line first; (2) **cross-check the count**: the number of users counted must equal `SELECT COUNT(*) FROM tabUser`, and the check stops with a clear message if it does not; (3) test passwords against a wide list, not only a few. `scripts/data-copy-postcheck.sh` now does (1) and (2) for the live site.
 
 ## About passwords and the encryption key (what is required, exactly)
 - ERPNext stores two kinds of secrets: user passwords (**hashed**, they do not depend on any key) and other passwords such as email-account or API secrets (**encrypted** with the site's `encryption_key` in `site_config.json`).
