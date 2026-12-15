@@ -40,6 +40,8 @@ python3 -I scripts/setup_selling.py      # selling, units, bill, branding
 ```
 All three can be re-run; a second run changes nothing. The wizard took about 33 seconds.
 
+Running it from a one-off container (not from a checkout): mount BOTH `scripts/` and `assets/` (branding reads `assets/logo-main.png`), run it as `--user root` if the host files are root-only, and start Python for frappe from the `sites` folder (`-w /home/frappe/frappe-bench/sites`, `sites_path="."`), as bench does; from the bench folder frappe fails to open `../logs`. This bench has no `get-config`: read `sites/<site>/site_config.json`.
+
 ## 5. Check
 Counts must satisfy: rows listed == count of the table, never an anchored grep on console output. Expect: 1 company, 1 POS Profile, Customer Walk-in only,
 0 items, 0 records whose name starts with TEST, users = Administrator + Guest. Also compare the FIRST site's counts before and after (they must not move).
