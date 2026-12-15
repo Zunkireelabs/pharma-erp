@@ -123,12 +123,12 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=hosting"
       # HTTPS router
-      - "traefik.http.routers.pharma-erp-prod.rule=Host(`pharma-inventory.zunkireelabs.com`)"
+      - "traefik.http.routers.pharma-erp-prod.rule=Host(`pharma-inventory.zunkireelabs.com`) || Host(`nexa.erp.zunkireelabs.com`)"
       - "traefik.http.routers.pharma-erp-prod.entrypoints=websecure"
       - "traefik.http.routers.pharma-erp-prod.tls=true"
       - "traefik.http.routers.pharma-erp-prod.tls.certresolver=letsencrypt"
       # HTTP → HTTPS redirect
-      - "traefik.http.routers.pharma-erp-prod-http.rule=Host(`pharma-inventory.zunkireelabs.com`)"
+      - "traefik.http.routers.pharma-erp-prod-http.rule=Host(`pharma-inventory.zunkireelabs.com`) || Host(`nexa.erp.zunkireelabs.com`)"
       - "traefik.http.routers.pharma-erp-prod-http.entrypoints=web"
       - "traefik.http.routers.pharma-erp-prod-http.middlewares=pharma-erp-prod-redirect"
       - "traefik.http.middlewares.pharma-erp-prod-redirect.redirectscheme.scheme=https"
@@ -155,7 +155,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=hosting"
-      # HTTPS router (certificate by Let's Encrypt HTTP-01 on the first visit)
+      # HTTPS router (certificate by Let's Encrypt HTTP-01 when the router appears, about a minute after the container starts)
       - "traefik.http.routers.pharma-erp-start.rule=Host(`erp.zunkireelabs.com`)"
       - "traefik.http.routers.pharma-erp-start.entrypoints=websecure"
       - "traefik.http.routers.pharma-erp-start.tls=true"
