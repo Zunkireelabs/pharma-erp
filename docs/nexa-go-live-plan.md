@@ -19,6 +19,7 @@ One-off command, same for both options (run in the project folder on the server,
 ```
 docker compose run --rm --no-deps \
   -v "$PWD/scripts:/app/scripts:ro" \
+  -v "$PWD/assets:/app/assets:ro" \
   -v "$HOME/tenant/nexa/shop.env:/app/.env:ro" \
   -v "$HOME/tenant/nexa/manifests:/manifests" \
   -e ERP_BASE=http://frontend:8080 -e ERP_HOST=nexa.erp.zunkireelabs.com \
@@ -27,7 +28,7 @@ docker compose run --rm --no-deps \
   -e ERP_ADMIN_PASSWORD \
   backend python3 -I /app/scripts/setup_company.py     # then setup_purchasing.py, then setup_selling.py (this order)
 ```
-Why this shape: the scripts read secrets from the environment first, otherwise from a `.env` next to the `scripts` folder (`/app/.env` here). The server's own `.env` (database and admin passwords of `frontend`) is **not** mounted, so the Nexa run cannot see it. The undo lists (manifests) live outside the repo in `~/tenant/nexa/manifests`, one pair per business.
+Why this shape: `assets` is mounted too, because `setup_selling` (branding) reads the logo `assets/logo-main.png` (found on the live run, 2026-12-15). The scripts read secrets from the environment first, otherwise from a `.env` next to the `scripts` folder (`/app/.env` here). The server's own `.env` (database and admin passwords of `frontend`) is **not** mounted, so the Nexa run cannot see it. The undo lists (manifests) live outside the repo in `~/tenant/nexa/manifests`, one pair per business.
 
 | | (a) Someone runs the commands over SSH | (b) A manually started GitHub workflow |
 |---|---|---|
