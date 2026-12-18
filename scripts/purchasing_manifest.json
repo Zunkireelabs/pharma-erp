@@ -491,6 +491,14 @@
   [
    "Property Setter",
    "Sales Invoice Item-item_name-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Item-item_name-reqd"
+  ],
+  [
+   "Property Setter",
+   "Item-default_item_manufacturer-mandatory_depends_on"
   ]
  ],
  "restore": [
@@ -553,6 +561,30 @@
    "Buying Settings",
    "pr_required",
    "No"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_generic_name",
+   "label",
+   "Generic name (old, unused)"
+  ],
+  [
+   "Custom Field",
+   "Item-custom_generic_name",
+   "hidden",
+   1
+  ],
+  [
+   "Custom Field",
+   "Item-custom_generic_name",
+   "depends_on",
+   ""
+  ],
+  [
+   "Custom Field",
+   "Item-custom_generic_name",
+   "mandatory_depends_on",
+   ""
   ]
  ],
  "reset_perms": [

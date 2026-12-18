@@ -967,6 +967,12 @@ def text_of(html):
     return "\n".join(re.sub(r"[ \t\xa0]+", " ", ln).strip() for ln in t.split("\n") if ln.strip())
 
 
+def bill_rows(t):
+    """The bill's item rows as one text each: a row may carry the Generic Name on a second line."""
+    import re
+    return [c.replace("\n", " ") for c in re.split(r"\n(?=\d+\. )", t.split("\nTOTAL")[0]) if re.match(r"\d+\. ", c)]
+
+
 def bill_text(name):
     return text_of(render(name, BILL))
 
@@ -1009,7 +1015,8 @@ def test_bill_names_not_codes():
         t = bill_text(n)
     finally:
         drop(n)
-    check("bill prints the Item Name and never the Item Code", "TEST Paracetamol 500mg" in t and "TEST-PARA-500" not in t, "")
+    pn = erp.doc("Item", "TEST-PARA-500")["data"]["item_name"]
+    check("bill prints the item's Product Name (the Item Code is not printed: static test_product_name_not_item_code_shown)", pn in t, pn)
 
 
 def test_bill_walkin_has_no_customer_lines_real_customer_has():
@@ -1236,7 +1243,7 @@ def test_s2_earliest_expiry_batch_first():
     took = {e["batch_no"]: abs(e["qty"]) for e in bundle["entries"]}
     left = {c: (erp.doc("Batch", f"{item}-{c}")["data"].get("batch_qty")) for c in ("E1", "E2")}
     t = bill_text(inv["name"])
-    rows = [ln for ln in t.split("\n") if __import__("re").match(r"^\d+\. ", ln)]
+    rows = bill_rows(t)
     ok = (took == {f"{item}-E1": 1.0, f"{item}-E2": 2.0} and left == {"E1": 0, "E2": 8}
           and len(rows) == 2 and f"{item}-E1" in rows[0] and "01/2027" in rows[0] and f"{item}-E2" in rows[1] and "01/2028" in rows[1])
     check("S2: selling 3 takes 1 from the earlier-expiry batch and 2 from the other; batch quantities agree (0 and 8); the bill prints two lines with batch and MM/YYYY expiry",
@@ -1724,7 +1731,7 @@ def test_credit_part_paid_and_bypass():
 
 
 # ---------- Task 13: branding app and image (build only; nothing on the running site) ----------
-IMAGE = "zunkiree/pharma:v16.61.0-12"
+IMAGE = "zunkiree/pharma:v16.61.0-13"
 APP_DIR = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP_DIR, "zunkiree_pharma")
 
@@ -2396,7 +2403,7 @@ def test_unit_bill_strip_two_batches_box_mixed_and_piece_only():
     _unit_stock()
     inv = erp.get("Sales Invoice", fields=["name"], filters=[["remarks", "=", "TEST-U1-strip-sale"], ["docstatus", "=", 1]])["data"]
     t1 = bill_text(inv[0]["name"]) if inv else ""
-    rows1 = [ln for ln in t1.split("\n") if __import__("re").match(r"^\d+\. ", ln)]
+    rows1 = bill_rows(t1)
     strip_ok = len(rows1) == 2 and "0.4 Strip" in rows1[0] and "40.00" in rows1[0] and "0.6 Strip" in rows1[1] and "60.00" in rows1[1] and rows1[0].count("100.00") == 1
     box = erp.create("Sales Invoice", {"customer": "Walk-in", "company": "Test Pharmacy", "is_pos": 1, "pos_profile": "TEST-Counter-1", "update_stock": 1, "set_warehouse": "Stores - TP",
           "taxes_and_charges": "Nepal Tax - TP", "remarks": "TEST-U3-print-only", "items": [
@@ -2408,7 +2415,7 @@ def test_unit_bill_strip_two_batches_box_mixed_and_piece_only():
         t2 = bill_text(box["data"]["name"])
     finally:
         drop(box["data"]["name"])
-    rows2 = [ln for ln in t2.split("\n") if __import__("re").match(r"^\d+\. ", ln)]
+    rows2 = bill_rows(t2)
     mixed_ok = len(rows2) == 2 and "1 Box" in rows2[0] and "1000.00" in rows2[0] and "Pcs" not in rows2[1] and "Strip" not in rows2[1] and " 3 " in rows2[1] and "10.00" in rows2[1] and "30.00" in rows2[1]
     n = bill_draft(100)
     try:
@@ -2629,7 +2636,7 @@ def test_unit_liquid_item_receives_in_carton_sells_a_bottle():
     inv = erp.doc("Sales Invoice", ex[0]["name"])["data"]
     left = erp.doc("Batch", f"{SYRUP}-S1")["data"].get("batch_qty")
     t = bill_text(inv["name"])
-    rows = [ln for ln in t.split("\n") if __import__("re").match(r"^\d+\. ", ln)]
+    rows = bill_rows(t)
     box = erp.create("Sales Invoice", {"customer": "Walk-in", "company": "Test Pharmacy", "is_pos": 1, "pos_profile": "TEST-Counter-1", "update_stock": 1, "set_warehouse": "Stores - TP",
           "taxes_and_charges": "Nepal Tax - TP", "remarks": "TEST-U5-print-only", "items": [{"item_code": SYRUP, "qty": 1, "uom": "Carton", "conversion_factor": 24, "rate": 2400, "warehouse": "Stores - TP"}],
           "payments": [{"mode_of_payment": "Cash", "amount": 2400}]})
@@ -2638,7 +2645,7 @@ def test_unit_liquid_item_receives_in_carton_sells_a_bottle():
         t2 = bill_text(box["data"]["name"])
     finally:
         drop(box["data"]["name"])
-    rows2 = [ln for ln in t2.split("\n") if __import__("re").match(r"^\d+\. ", ln)]
+    rows2 = bill_rows(t2)
     got = (inv["net_total"], inv["total_taxes_and_charges"], inv["grand_total"])
     check("liquid: received as 1 Carton = 24 bottles, sold 1 Bottle (no Strip involved): 23 left, VAT-inside exact, bill prints '1' with no unit text (the Bottle is the stock unit); a Carton line prints '1 Carton' at the per-carton rate",
           left == 23 and got == (88.5, 11.5, 100.0) and len(rows) == 1 and "Bottle" not in rows[0] and " 1 " in rows[0] and len(rows2) == 1 and "1 Carton" in rows2[0] and "2400.00" in rows2[0],
@@ -2832,9 +2839,23 @@ def run(fn):
 def test_product_name_not_item_code_shown():
     here = os.path.dirname(os.path.abspath(__file__))
     bill = open(os.path.join(here, "print", "sales_bill.html"), encoding="utf-8").read()
-    check("the bill prints the Product Name (row.item_name) and never the Item Code", "row.item_name" in bill and "item_code" not in bill, "")
+    check("the bill prints the Product Name (row.item_name) and never the Item Code", "row.item_name" in bill and "{{ row.item_code" not in bill, "")
     js = open(os.path.join(APP_DIR, "zunkiree_pharma/public/js/brand.js"), encoding="utf-8").read()
     check("brand.js overrides the Item link formatter so grids show the name only", 'link_formatters.Item = itemName' in js and "doc.item_name" in js, "")
+
+
+def test_bill_particular_product_name_and_generic():
+    erp.login()
+    med, plain = bill_draft(100, item="TEST-UNIT-POS"), bill_draft(100)
+    try:
+        a, b = bill_text(med).split("\n"), bill_text(plain).split("\n")
+    finally:
+        drop(med); drop(plain)
+    i = next((k for k, ln in enumerate(a) if ln.startswith("1. ")), -1)
+    j = next((k for k, ln in enumerate(b) if ln.startswith("1. ")), -1)
+    two = i >= 0 and a[i] == "1. TEST-UNIT-POS" and a[i + 1].startswith("TEST-UNIT-POS 5 mg")
+    one = j >= 0 and b[j].startswith("1. TEST-PARA-500") and "TEST Paracetamol" not in "\n".join(b[j:j + 2])
+    check("bill Particular: Product Name, then the Generic Name on a second line only when it exists and differs", two and one, f"medicine: {a[i:i + 2] if i >= 0 else a[:3]}; plain: {b[j:j + 2] if j >= 0 else b[:3]}")
 
 
 def _main():
@@ -2885,7 +2906,7 @@ def _main():
               test_unit_undo_and_redo, test_report_counter_staff_not_on_the_pos_profile,
               test_sales_user_may_open_and_close_the_counter, test_session_permissions_undo_and_redo,
               test_mrp_column_on_receipt_after_the_rate, test_mrp_column_on_invoice_read_only_and_not_on_order, test_unit_and_qty_headers, test_mrp_typed_on_receipt_reaches_invoice_price_unchanged,
-              test_mrp_columns_undo_and_redo, test_pos_patch_controls_have_fieldnames, test_product_name_not_item_code_shown, test_no_secret_values_in_files]:
+              test_mrp_columns_undo_and_redo, test_pos_patch_controls_have_fieldnames, test_product_name_not_item_code_shown, test_bill_particular_product_name_and_generic, test_no_secret_values_in_files]:
         run(t)
     print(f"\n{sum(RESULTS)}/{len(RESULTS)} passed")
     sys.exit(0 if all(RESULTS) else 1)

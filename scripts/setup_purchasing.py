@@ -72,12 +72,19 @@ def setup_fields() -> None:
     for dt in ("Purchase Order", "Purchase Receipt", "Purchase Invoice"):
         ensure_custom_field(dt, "custom_supplier_dda_no", fieldtype="Data", label="Supplier DDA no.", read_only=1,
                             fetch_from="supplier.custom_dda_no", insert_after="supplier_name")
-    # Required only for medicines; soap, bandages etc. (group "Other (non-medicine)") may leave it blank
-    # (2026-12-02 change) Item Name now holds the generic name; the old custom field is kept but hidden and unused.
-    ensure_custom_field("Item", "custom_generic_name", fieldtype="Data", label="Generic name (old, unused)", insert_after="item_name", reqd=0,
-                        mandatory_depends_on="", hidden=1)
-    ensure_property("Item", "item_name", "label", "Item Name (generic name with strength)")
-    ensure_property("Item", "item_name", "mandatory_depends_on", "eval:doc.item_group=='Medicine'")
+    # Item form (Piece A2): Product Name (item_name) required for every item; Generic Name shown and required only for Medicine (the server clears it for other groups,
+    # zunkiree_pharma/items.py); Manufacturer required for Medicine. mandatory_depends_on is a form rule: API and imports can skip it.
+    med = "eval:doc.item_group=='Medicine'"
+    want = {"label": "Generic Name", "hidden": 0, "depends_on": med, "mandatory_depends_on": med}
+    cur = erp.doc("Custom Field", "Item-custom_generic_name").get("data") or {}
+    for k, v in want.items():
+        if cur and (cur.get(k) or 0 if k == "hidden" else cur.get(k) or "") != v:
+            manifest_restore("Custom Field", "Item-custom_generic_name", k, cur.get(k) if cur.get(k) is not None else ("" if k != "hidden" else 0))
+    ensure_custom_field("Item", "custom_generic_name", fieldtype="Data", insert_after="item_name", reqd=0, **want)
+    ensure_property("Item", "item_name", "label", "Product Name")
+    ensure_property("Item", "item_name", "reqd", 1)
+    ensure_property("Item", "item_name", "mandatory_depends_on", "")
+    ensure_property("Item", "default_item_manufacturer", "mandatory_depends_on", med)
     ensure_custom_field("Item", "custom_pieces_per_strip", fieldtype="Float", label="Pieces per strip (for MRP per piece)", default="1", insert_after="item_group")
     ensure_custom_field("Item", "custom_shelf_no", fieldtype="Data", label="Shelf no.", insert_after="item_group")
     ensure_custom_field("Item", "custom_expiry_return", fieldtype="Check", label="Expiry return allowed", insert_after="custom_shelf_no")

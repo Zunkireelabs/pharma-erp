@@ -86,7 +86,7 @@ def test_order_grid():
 def test_item_search_finds_generic_name():
     r = erp.call("GET", "/api/method/frappe.desk.search.search_link", params={"doctype": "Item", "txt": "Paracetamol 500 mg", "page_length": 10})
     hits = [x["value"] for x in r.get("message", [])]
-    check("typing the generic name finds the medicine in the item picker", "TEST-ITEM-A" in hits, str(hits))
+    check("typing the generic name finds the medicine in the item picker", "TEST-Crocin Advance 500 - GSK" in hits, str(hits))
     lab = next(x for x in meta("Purchase Receipt Item")["fields"] if x["fieldname"] == "item_code").get("label")
     check("receipt table first column is labelled Product Name", lab == "Product Name", str(lab))
     for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item"):
@@ -107,8 +107,7 @@ def test_item_groups_and_generic_rule():
     for g in ("Medicine", "Other (non-medicine)"):
         check(f"Item Group {g} exists", bool(erp.doc("Item Group", g).get("data")))
     f = next(x for x in meta("Item")["fields"] if x["fieldname"] == "item_name")
-    check("Item Name (generic name) is required when the group is Medicine (form rule; browser-checked, not enforced for API/imports)",
-          f.get("mandatory_depends_on") == "eval:doc.item_group=='Medicine'" and not f.get("reqd"), str(f.get("mandatory_depends_on")))
+    check("Product Name (item_name) is required for every group (the server also refuses a blank one: test_item_product_name_rules)", f.get("reqd") == 1, str(f.get("reqd")))
     ex = erp.get("Item", fields=["name"], filters=[["item_name", "=", "TEST-Bandage 5cm"]])["data"]
     if not ex:
         r = erp.create("Item", {"item_name": "TEST-Bandage 5cm", "item_group": "Other (non-medicine)", "stock_uom": "Nos", "is_stock_item": 1, "has_batch_no": 0})
@@ -307,6 +306,96 @@ def test_receipt_required():
     if "data" in r:
         _drop("Purchase Invoice", r["data"]["name"])  # scratch draft made by this test only
     check("invoice for a stock item with no receipt is refused", "_error" in r and "Purchase Receipt Required" in str(r.get("msg")), str(r.get("msg", "saved"))[:90])
+
+
+def _scratch_item(made, name, maker=None, group="Other (non-medicine)", generic=None):
+    b = {"item_name": name, "item_group": group, "stock_uom": "Nos", "is_stock_item": 0}
+    if maker:
+        b["default_item_manufacturer"] = maker
+    if generic is not None:
+        b["custom_generic_name"] = generic
+    r = erp.create("Item", b)
+    if "data" in r:
+        made.append(r["data"]["name"])
+    return r
+
+
+def test_item_product_name_rules():
+    fs = {x["fieldname"]: x for x in meta("Item")["fields"]}
+    med = "eval:doc.item_group=='Medicine'"
+    check("Item form: Item Name is relabelled Product Name and is required for every item", fs["item_name"].get("label") == "Product Name" and fs["item_name"].get("reqd") == 1,
+          f"label={fs['item_name'].get('label')} reqd={fs['item_name'].get('reqd')}")
+    g = fs["custom_generic_name"]
+    check("Generic Name is shown and required only for Medicine (depends_on, mandatory_depends_on)", g.get("label") == "Generic Name" and not g.get("hidden") and g.get("depends_on") == med and g.get("mandatory_depends_on") == med,
+          f"{g.get('label')} hidden={g.get('hidden')} dep={g.get('depends_on')} mand={g.get('mandatory_depends_on')}")
+    m = fs["default_item_manufacturer"]
+    check("Manufacturer is required only for Medicine (form rule)", m.get("mandatory_depends_on") == med, str(m.get("mandatory_depends_on")))
+    made = []
+    for mk in ("TEST-A2 Maker X", "TEST-A2 Maker Y"):
+        if not erp.doc("Manufacturer", mk).get("data"):
+            erp.create("Manufacturer", {"short_name": mk, "full_name": mk})
+    X, Y = "TEST-A2 Maker X", "TEST-A2 Maker Y"
+    try:
+        check("a blank Product Name is refused (API too)", "_error" in _scratch_item(made, "   ", X), "")
+        a = _scratch_item(made, "TEST-A2 Crocin 500", X)
+        check("a new item saves", "data" in a, str(a.get("msg", ""))[:90])
+        check("same Product Name + same maker is refused", "_error" in _scratch_item(made, "TEST-A2 Crocin 500", X), "")
+        check("same Product Name with a different maker is allowed", "data" in _scratch_item(made, "TEST-A2 Crocin 500", Y), "")
+        check("case and spaces do not make a new name (' test-a2 CROCIN 500 ' + same maker refused)", "_error" in _scratch_item(made, " test-a2 CROCIN 500 ", X), "")
+        check("two items with the same Product Name and no maker: the second is refused", "data" in _scratch_item(made, "TEST-A2 No Maker") and "_error" in _scratch_item(made, "TEST-A2 No Maker"), "")
+        check("no maker vs a maker is allowed", "data" in _scratch_item(made, "TEST-A2 No Maker", X), "")
+        check("Product Name equal to Generic Name is allowed", "data" in _scratch_item(made, "TEST-A2 Same Gen", X, "Medicine", "TEST-A2 Same Gen"), "")
+        if "data" in a:
+            r = erp.update("Item", a["data"]["name"], {"description": "TEST-A2 edited"})
+            check("editing an item does not collide with itself", "_error" not in r, str(r.get("msg", ""))[:90])
+        y = erp.get("Item", fields=["name"], filters=[["item_name", "=", "TEST-A2 Crocin 500"], ["default_item_manufacturer", "=", Y]])["data"]
+        if y:
+            check("changing the maker so that it matches another item is refused", "_error" in erp.update("Item", y[0]["name"], {"default_item_manufacturer": X}), "")
+        gen = _scratch_item(made, "TEST-A2 Gen Clear", X, "Medicine", "TEST-A2 generic")
+        if "data" in gen:
+            r = erp.update("Item", gen["data"]["name"], {"item_group": "Other (non-medicine)"})
+            check("moving an item out of Medicine clears its Generic Name", "_error" not in r and not (erp.doc("Item", gen["data"]["name"])["data"].get("custom_generic_name")), "")
+        non = _scratch_item(made, "TEST-A2 No Generic", X, "Other (non-medicine)", "TEST-A2 should vanish")
+        check("a Generic Name sent for a non-Medicine item is not kept", "data" in non and not non["data"].get("custom_generic_name"), "")
+    finally:
+        for n in made:
+            _drop("Item", n)  # scratch items made by this test only
+        for mk in (X, Y):
+            erp.call("DELETE", "/api/resource/Manufacturer/" + urllib.parse.quote(mk))  # made by this test only
+        left = erp.get("Item", fields=["name"], filters=[["item_name", "like", "%TEST-A2%"]])["data"]
+        check("no TEST-A2 scratch item is left behind", not left, str(left))
+
+
+def test_item_swap_and_undo():
+    import json, subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    mp = os.path.join(here, "item_swap_manifest.json")
+    check("the swap manifest exists and holds every old value before anything was changed", os.path.exists(mp), mp)
+    if not os.path.exists(mp):
+        return
+    m = json.load(open(mp))
+    old = {x["item"]: x for x in m["items"]}
+    check("manifest lists the 18 TEST- items and records item_name, generic name and maker for each", len(old) >= 18 and all({"item_name", "custom_generic_name", "default_item_manufacturer"} <= set(x["old"]) for x in old.values()), str(len(old)))
+    a = old.get("TEST-ITEM-A", {}).get("old", {})
+    check("the old Generic Name of TEST-ITEM-A (a non-Medicine item that ends blank) is in the manifest", a.get("custom_generic_name") == "Tab Paracetamol 500 mg", str(a))
+    now = {i["name"]: i for i in erp.get("Item", fields=["name", "item_name", "item_group", "custom_generic_name", "default_item_manufacturer"], limit_page_length=500)["data"]}
+    test_items = [n for n in now if n.startswith("TEST-")]
+    check("every TEST- item: Product Name is the old code text and the maker is set (TEST-Maker unless it had one)",
+          all(now[n]["item_name"] == n and now[n]["default_item_manufacturer"] for n in test_items), "")
+    check("a Medicine item got its old item name as Generic Name; a non-Medicine item ends with a blank Generic Name",
+          all((now[n]["custom_generic_name"] == old[n]["old"]["item_name"]) if now[n]["item_group"] == "Medicine" else not now[n]["custom_generic_name"] for n in test_items if n in old), "")
+    from collections import Counter
+    dup = [k for k, c in Counter(((i["item_name"] or "").strip().lower(), (i["default_item_manufacturer"] or "").strip().lower()) for i in now.values()).items() if c > 1]
+    check("after the swap no two items share Product Name + maker", not dup, str(dup))
+    r = subprocess.run([sys.executable, "-I", os.path.join(here, "swap_items.py"), "--undo"], capture_output=True, text=True)
+    back = {i["name"]: i for i in erp.get("Item", fields=["name", "item_name", "custom_generic_name", "default_item_manufacturer"], limit_page_length=500)["data"]}
+    try:
+        check("undo puts back item_name, generic name and maker of every item (including the generic names that the new rule blanks)",
+              r.returncode == 0 and all(back[n]["item_name"] == o["old"]["item_name"] and (back[n]["custom_generic_name"] or None) == (o["old"]["custom_generic_name"] or None)
+                                        and (back[n]["default_item_manufacturer"] or None) == (o["old"]["default_item_manufacturer"] or None) for n, o in old.items()), r.stderr[-200:])
+    finally:
+        r2 = subprocess.run([sys.executable, "-I", os.path.join(here, "swap_items.py"), "--apply"], capture_output=True, text=True)
+        check("applying the swap again gives the same result", r2.returncode == 0, r2.stderr[-200:])
 
 
 def test_submit_only_for_approvers():
@@ -610,6 +699,8 @@ def _main():
     test_bonus_mismatch_detected()
     test_one_active_workflow_each()
     test_receipt_required()
+    test_item_product_name_rules()
+    test_item_swap_and_undo()
     test_submit_only_for_approvers()
     test_approver_moves_po()
     test_bonus_over_order_allowed()

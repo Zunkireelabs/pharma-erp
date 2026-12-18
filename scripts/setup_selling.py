@@ -486,7 +486,7 @@ _NEWEST_MRP = """(SELECT pri.custom_mrp_piece FROM `tabPurchase Receipt Item` pr
 
 REPORT_SQL = {
     # 0: medicines (group Medicine, or any item that has a receipt with an MRP) whose Standard Selling price is missing or 0
-    REPORTS[0]: ("Item", """SELECT i.name AS "Item Code:Link/Item:200", i.item_name AS "Item Name::230", i.item_group AS "Group::120",
+    REPORTS[0]: ("Item", """SELECT i.name AS "Item Code:Link/Item:200", i.item_name AS "Product Name::230", IFNULL(i.custom_generic_name, '') AS "Generic Name::200", i.item_group AS "Group::120",
  IFNULL(""" + _NEWEST_MRP + """, 0) AS "Newest receipt MRP:Currency:150", IFNULL(p.price_list_rate, 0) AS "Selling price:Currency:130"
 FROM `tabItem` i
 LEFT JOIN `tabItem Price` p ON p.item_code = i.name AND p.price_list = 'Standard Selling'
@@ -496,7 +496,7 @@ WHERE i.disabled = 0
  AND IFNULL(p.price_list_rate, 0) = 0
 ORDER BY i.name"""),
     # 1: the price differs from the MRP of the newest receipt (prices follow new receipts only when the receipt is submitted in the browser)
-    REPORTS[1]: ("Item", """SELECT x.item_code AS "Item Code:Link/Item:200", it.item_name AS "Item Name::230", x.mrp AS "Newest receipt MRP:Currency:150",
+    REPORTS[1]: ("Item", """SELECT x.item_code AS "Item Code:Link/Item:200", it.item_name AS "Product Name::230", IFNULL(it.custom_generic_name, '') AS "Generic Name::200", x.mrp AS "Newest receipt MRP:Currency:150",
  IFNULL(p.price_list_rate, 0) AS "Selling price:Currency:130", x.receipt AS "Newest receipt:Link/Purchase Receipt:170", x.pd AS "Received:Date:110"
 FROM (SELECT pri.item_code, pri.custom_mrp_piece AS mrp, pr.name AS receipt, pr.posting_date AS pd,
         ROW_NUMBER() OVER (PARTITION BY pri.item_code ORDER BY pr.posting_date DESC, pr.posting_time DESC, pri.creation DESC) AS rn
@@ -507,7 +507,7 @@ LEFT JOIN `tabItem Price` p ON p.item_code = x.item_code AND p.price_list = 'Sta
 WHERE x.rn = 1 AND ABS(IFNULL(p.price_list_rate, 0) - x.mrp) > 0.004
 ORDER BY x.item_code"""),
     # 2: a batch still in stock whose MRP is higher than the item's selling price
-    REPORTS[2]: ("Item", """SELECT pri.item_code AS "Item Code:Link/Item:200", it.item_name AS "Item Name::230", pri.batch_no AS "Batch:Link/Batch:200",
+    REPORTS[2]: ("Item", """SELECT pri.item_code AS "Item Code:Link/Item:200", it.item_name AS "Product Name::230", IFNULL(it.custom_generic_name, '') AS "Generic Name::200", pri.batch_no AS "Batch:Link/Batch:200",
  pri.custom_mrp_piece AS "Batch MRP:Currency:110", p.price_list_rate AS "Selling price:Currency:130", b.batch_qty AS "Qty left:Float:90",
  b.expiry_date AS "Expiry:Date:110", pr.name AS "Receipt:Link/Purchase Receipt:170"
 FROM `tabPurchase Receipt Item` pri
