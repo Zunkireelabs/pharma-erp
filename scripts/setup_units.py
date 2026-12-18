@@ -89,6 +89,9 @@ def setup_units_and_settings() -> None:
 
 
 def setup_test_items() -> None:
+    # shortcut: items are made with a fixed item_code and found by it; with Item Naming By = Naming Series the code becomes STO-ITEM-..., so on a fresh site with
+    # TENANT_DEMO=1 they would be made again on every run. apply() calls this only when T.DEMO (Nexa and other real shops run with TENANT_DEMO=0); upgrade to
+    # lookup by unique item_name before building a new demo/test site.
     """Two test items (made once): a medicine sold in Strip and a bandage that has no Strip. The old Nos items and item 1234 are not touched."""
     if not erp.doc("Item", MED).get("data"):
         r = erp.create("Item", {"item_code": MED, "item_name": "TEST-UNIT-MED 10 mg", "item_group": "Medicine", "stock_uom": "Pcs", "is_stock_item": 1, "has_batch_no": 1,

@@ -116,10 +116,7 @@ def setup_grids() -> None:
             if erp.get("DocField", filters=[["parent", "=", dt], ["fieldname", "=", f]], fields=["name"]).get("data"):
                 ensure_property(dt, f, "precision", 4)
     # Order table: Medicine, Generic name, Manufacturer, Required By, Qty, Rate, Amount (UOM and warehouse move to the pop-up)
-    ensure_property("Purchase Order Item", "item_code", "label", "Item Code")
-    ensure_property("Purchase Order Item", "item_name", "label", "Item Name")
     ensure_property("Purchase Order Item", "item_name", "hidden", 0)
-    ensure_property("Purchase Order Item", "item_name", "in_list_view", 1)
     ensure_property("Purchase Order Item", "manufacturer", "in_list_view", 1)
     ensure_property("Purchase Order Item", "uom", "in_list_view", 1)  # Task 18: the unit and its factor are visible on every purchase table
     for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item"):
@@ -138,17 +135,12 @@ def setup_grids() -> None:
     ensure_property("Purchase Invoice", "update_stock", "default", 0)
     ensure_property("Purchase Invoice", "update_stock", "hidden", 1)
     ensure_property("Item", "", "title_field", "item_name")
-    ensure_property("Item", "", "show_title_field_in_link", 0)  # links show the Item Code (brand + maker)
+    ensure_property("Item", "", "show_title_field_in_link", 1)  # the picker lists the Product Name; the grid cell is made name-only by brand.js
     # item picker column: ERPNext's own item search shows the brand name; the dropdown also lists the generic name and searches it
-    for dt in ("Purchase Receipt Item", "Purchase Invoice Item"):
-        ensure_property(dt, "item_code", "label", "Item Code")
-        ensure_property(dt, "item_name", "label", "Item Name")
-        ensure_property(dt, "item_name", "hidden", 0)
-        ensure_property(dt, "item_name", "in_list_view", 1)
-    # test medicines made before this change: copy the old generic name into Item Name
-    for it in erp.get("Item", fields=["name", "item_name", "custom_generic_name"], filters=[["custom_generic_name", "is", "set"]], limit_page_length=500).get("data", []):  # no "data" on a new empty site: the field is made later by setup_fields
-        if it["item_name"] != it["custom_generic_name"]:
-            erp.update("Item", it["name"], {"item_name": it["custom_generic_name"]})
+    # Item Code is automatic and never shown: the item_code column is the picker, headed "Product Name" (brand.js makes its cell name-only); no Item Name column
+    for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item"):
+        ensure_property(dt, "item_code", "label", "Product Name")
+        ensure_property(dt, "item_name", "in_list_view", 0)
 
 
 
@@ -310,12 +302,11 @@ def setup_item_manufacturer() -> None:
 
 
 def setup_item_naming() -> None:
-    # Staff type the Item Code: brand + maker, e.g. "Crocin Advance 500 - GSK". It must be unique, which blocks duplicate medicines.
-    # Item Name is left empty by staff and ERPNext copies the code into it; POS and bills show the Item Name.
+    # Item Code is automatic (STO-ITEM-year-number) and never shown; staff type the Product Name (item_name). A code sent by API is overwritten.
     cur = erp.doc("Stock Settings", "Stock Settings")["data"].get("item_naming_by")
-    if cur != "Item Code":
+    if cur != "Naming Series":
         manifest_restore("Stock Settings", "Stock Settings", "item_naming_by", cur)
-        r = erp.update("Stock Settings", "Stock Settings", {"item_naming_by": "Item Code"})
+        r = erp.update("Stock Settings", "Stock Settings", {"item_naming_by": "Naming Series"})
         assert "_error" not in r, r
 
 

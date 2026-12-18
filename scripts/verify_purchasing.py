@@ -70,17 +70,17 @@ def test_fields_exist():
 
 def test_receipt_grid():
     cols = [f["fieldname"] for f in meta("Purchase Receipt Item")["fields"] if f.get("in_list_view")]
-    want = ["item_code", "item_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]
-    check("receipt table shows exactly the 10 columns the user chose (Item Code, Item Name, batch, expiry, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse; MRP and shelf are in the pop-up)", sorted(cols) == sorted(want), str(cols))
+    want = ["item_code", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]
+    check("receipt table shows exactly 9 columns (Product Name, batch, expiry, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse; no Item Name column; MRP and shelf are in the pop-up)", sorted(cols) == sorted(want), str(cols))
 
 
 def test_order_grid():
     fields = meta("Purchase Order Item")["fields"]
     cols = [f["fieldname"] for f in fields if f.get("in_list_view")]
-    want = ["item_code", "item_name", "manufacturer", "qty", "rate", "amount", "uom"]
-    check("order table shows exactly: Item Code, Item Name, Manufacturer, Qty, Unit, Rate, Amount (pieces per unit is in the pop-up; no Required By or Target Warehouse column; the user, 2026-12-04)", sorted(cols) == sorted(want), str(cols))
+    want = ["item_code", "manufacturer", "qty", "rate", "amount", "uom"]
+    check("order table shows exactly: Product Name, Manufacturer, Qty, Unit, Rate, Amount (pieces per unit is in the pop-up; no Required By or Target Warehouse column; the user, 2026-12-04)", sorted(cols) == sorted(want), str(cols))
     lab = next(x for x in fields if x["fieldname"] == "item_code").get("label")
-    check("order table first column is labelled Item Code", lab == "Item Code", str(lab))
+    check("order table first column is labelled Product Name", lab == "Product Name", str(lab))
 
 
 def test_item_search_finds_generic_name():
@@ -88,15 +88,18 @@ def test_item_search_finds_generic_name():
     hits = [x["value"] for x in r.get("message", [])]
     check("typing the generic name finds the medicine in the item picker", "TEST-ITEM-A" in hits, str(hits))
     lab = next(x for x in meta("Purchase Receipt Item")["fields"] if x["fieldname"] == "item_code").get("label")
-    check("receipt table first column is labelled Item Code", lab == "Item Code", str(lab))
-    for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item"):
-        f = next(x for x in meta(dt)["fields"] if x["fieldname"] == "item_name")
-        check(f"{dt}: Item Name (generic name) is visible as its own column", not f.get("hidden") and f.get("in_list_view") == 1, f"hidden={f.get('hidden')}")
+    check("receipt table first column is labelled Product Name", lab == "Product Name", str(lab))
+    for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item"):
+        fs = meta(dt)["fields"]
+        f = next(x for x in fs if x["fieldname"] == "item_name")
+        lab = next(x for x in fs if x["fieldname"] == "item_code").get("label")
+        check(f"{dt}: the picker column is headed Product Name and there is no Item Name column", lab == "Product Name" and not f.get("in_list_view"), f"label={lab} item_name in_list_view={f.get('in_list_view')}")
 
 
-def test_item_links_show_brand_name():
+def test_item_links_show_product_name():
     m = meta("Item")
-    check("Item links show the Item Code (brand + maker), not the Item Name", not m.get("show_title_field_in_link"),
+    check("Item links show the Product Name (title field item_name); brand.js makes grid cells name-only (scripts/verify_item_links_screen.py)",
+          m.get("show_title_field_in_link") == 1 and m.get("title_field") == "item_name",
           f"title_field={m.get('title_field')} show={m.get('show_title_field_in_link')}")
 
 
@@ -194,22 +197,18 @@ def test_manufacturer_follows_the_chain():
     check("manufacturer is copied from the receipt to the invoice", inv.get("message", {}).get("items", [{}])[0].get("manufacturer") == "TEST-Maker A", str(inv)[:120])
 
 
-def test_item_code_is_brand_and_unique():
+def test_item_code_is_automatic():
     st = erp.doc("Stock Settings", "Stock Settings")["data"].get("item_naming_by")
-    check("Item Code is typed by staff (Item Naming By = Item Code)", st == "Item Code", str(st))
-    code = "TEST-Crocin Advance 500 - GSK"
-    if not erp.doc("Item", code).get("data"):
-        r = erp.create("Item", {"item_code": code, "item_group": "Medicine", "item_name": "Tab Paracetamol 500 mg", "stock_uom": "Nos", "is_stock_item": 0})
-        check("a medicine saves with a code and an Item Name (generic name)", "data" in r, str(r.get("msg", ""))[:100])
-    d = erp.doc("Item", code).get("data") or {}
-    check("Item Name holds the generic name typed by staff (not the code)", d.get("item_name") == "Tab Paracetamol 500 mg", str(d.get("item_name")))
-    dup = erp.create("Item", {"item_code": code, "item_group": "Medicine", "item_name": "Tab Paracetamol 500 mg", "stock_uom": "Nos", "is_stock_item": 0})
-    check("the same brand + maker cannot be entered twice", "_error" in dup, str(dup.get("msg", ""))[:90])
-    other = "TEST-Dolo 500 - Micro"
-    if not erp.doc("Item", other).get("data"):
-        erp.create("Item", {"item_code": other, "item_group": "Medicine", "item_name": "Tab Paracetamol 500 mg", "stock_uom": "Nos", "is_stock_item": 0})
-    both = erp.get("Item", fields=["name"], filters=[["item_name", "=", "Tab Paracetamol 500 mg"], ["name", "like", "TEST-%"]])["data"]
-    check("two brands can share one generic name", {x["name"] for x in both} >= {code, other}, str([x["name"] for x in both]))
+    check("Item Code is automatic (Item Naming By = Naming Series)", st == "Naming Series", str(st))
+    name = "TEST-Auto Code Medicine 1"  # looked up by its unique Product Name, never by code
+    ex = erp.get("Item", fields=["name"], filters=[["item_name", "=", name]])["data"]
+    if not ex:
+        r = erp.create("Item", {"item_code": "TEST-FIXED-CODE-IGNORED", "item_group": "Medicine", "item_name": name, "stock_uom": "Nos", "is_stock_item": 0})
+        check("a medicine saves with a Product Name", "data" in r, str(r.get("msg", ""))[:100])
+        ex = [{"name": r["data"]["name"]}] if "data" in r else []
+    code = ex[0]["name"] if ex else ""
+    check("the code is made by the series (STO-ITEM-...), a code sent by API is ignored", code.startswith("STO-ITEM-") and code != "TEST-FIXED-CODE-IGNORED", code)
+    # the old "same brand + maker cannot be entered twice" rule rested on a typed code; the new duplicate rule (Product Name + Manufacturer) is Piece A2
 
 
 def test_invoice_list_shows_payment_status():
@@ -601,8 +600,8 @@ def _main():
     test_item_has_visible_manufacturer()
     test_line_takes_item_manufacturer()
     test_manufacturer_follows_the_chain()
-    test_item_code_is_brand_and_unique()
-    test_item_links_show_brand_name()
+    test_item_code_is_automatic()
+    test_item_links_show_product_name()
     test_item_search_finds_generic_name()
     test_order_grid()
     test_invoice_grid_shows_bill_rate()

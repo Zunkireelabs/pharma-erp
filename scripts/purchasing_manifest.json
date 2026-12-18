@@ -483,6 +483,14 @@
   [
    "Property Setter",
    "Purchase Order Item-qty-label"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-item_code-label"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-item_name-in_list_view"
   ]
  ],
  "restore": [

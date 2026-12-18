@@ -1724,7 +1724,7 @@ def test_credit_part_paid_and_bypass():
 
 
 # ---------- Task 13: branding app and image (build only; nothing on the running site) ----------
-IMAGE = "zunkiree/pharma:v16.61.0-11"
+IMAGE = "zunkiree/pharma:v16.61.0-12"
 APP_DIR = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP_DIR, "zunkiree_pharma")
 
@@ -2697,7 +2697,7 @@ def test_session_permissions_undo_and_redo():
     check("undo (permission reset) takes the counter rights away from Sales User again; applying again gives them back", back and again, f"back {back} again {again}")
 
 
-RECEIPT_COLS = ["item_code", "item_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]  # the user's own list, 2026-12-04 (MRP and Unit moved to the row pop-up)
+RECEIPT_COLS = ["item_code", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]  # the user's own list, 2026-12-04 (MRP and Unit moved to the row pop-up)
 
 
 def _list_cols(dt):
@@ -2708,13 +2708,13 @@ def _list_cols(dt):
 def test_mrp_column_on_receipt_after_the_rate():
     erp.login()
     cols, f = _list_cols("Purchase Receipt Item")
-    ok = (cols == RECEIPT_COLS and len(cols) == 10 and f["custom_bill_rate"].get("label") == "Rate" and f["warehouse"].get("label") == "Warehouse" and f["custom_bonus_qty"].get("label") == "Bonus qty"
+    ok = (cols == RECEIPT_COLS and len(cols) == 9 and f["custom_bill_rate"].get("label") == "Rate" and f["warehouse"].get("label") == "Warehouse" and f["custom_bonus_qty"].get("label") == "Bonus qty"
           and f["custom_mrp_strip"].get("label") == "MRP per unit bought" and not f["custom_mrp_strip"].get("read_only") and not f["custom_mrp_strip"].get("hidden") and not f["uom"].get("hidden") and not f["custom_shelf_no"].get("hidden"))
-    check("receipt table: 10 columns (Item Code, Item Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse); MRP per unit bought (still editable) and Shelf no. are in the row pop-up, not hidden", ok, str(cols))
+    check("receipt table: 9 columns (Product Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse); MRP per unit bought (still editable) and Shelf no. are in the row pop-up, not hidden", ok, str(cols))
 
 
-INVOICE_COLS = ["item_code", "item_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount"]
-ORDER_COLS = ["item_code", "item_name", "qty", "uom", "rate", "amount", "manufacturer"]
+INVOICE_COLS = ["item_code", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount"]
+ORDER_COLS = ["item_code", "qty", "uom", "rate", "amount", "manufacturer"]
 
 
 def test_mrp_column_on_invoice_read_only_and_not_on_order():
@@ -2723,7 +2723,7 @@ def test_mrp_column_on_invoice_read_only_and_not_on_order():
     pcols, _ = _list_cols("Purchase Order Item")
     ok = (cols == INVOICE_COLS and f["custom_mrp_strip"].get("read_only") == 1 and not f["custom_mrp_strip"].get("hidden") and "custom_mrp_strip" not in pcols
           and sorted(pcols) == sorted(ORDER_COLS))
-    check("invoice table: 9 columns (Item Code, Item Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount); the MRP is a read-only field in the row pop-up, not a column; the order table has 7 columns plus none of MRP, Required By, Target Warehouse", ok, f"{cols} / order {pcols}")
+    check("invoice table: 8 columns (Product Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount); the MRP is a read-only field in the row pop-up, not a column; the order table has 6 columns plus none of MRP, Required By, Target Warehouse", ok, f"{cols} / order {pcols}")
 
 
 def test_unit_and_qty_headers():
@@ -2770,7 +2770,7 @@ def test_mrp_columns_undo_and_redo():
                 print("re-apply failed, retrying:", repr(e)[:80]); time.sleep(6)
     pc2, _ = _list_cols("Purchase Receipt Item")
     again = pc2 == RECEIPT_COLS
-    check("undo puts the old receipt and invoice columns back (10 receipt columns, no MRP column); applying again gives the new ones", back and again, detail)
+    check("undo puts the old receipt and invoice columns back (the receipt columns without MRP); applying again gives the new ones", back and again, detail)
 
 
 def test_pos_patch_controls_have_fieldnames():
@@ -2829,6 +2829,14 @@ def run(fn):
         check(fn.__name__, False, "crashed: " + repr(e)[:160])
 
 
+def test_product_name_not_item_code_shown():
+    here = os.path.dirname(os.path.abspath(__file__))
+    bill = open(os.path.join(here, "print", "sales_bill.html"), encoding="utf-8").read()
+    check("the bill prints the Product Name (row.item_name) and never the Item Code", "row.item_name" in bill and "item_code" not in bill, "")
+    js = open(os.path.join(APP_DIR, "zunkiree_pharma/public/js/brand.js"), encoding="utf-8").read()
+    check("brand.js overrides the Item link formatter so grids show the name only", 'link_formatters.Item = itemName' in js and "doc.item_name" in js, "")
+
+
 def _main():
     wait_for_erp()
     erp.login()
@@ -2877,7 +2885,7 @@ def _main():
               test_unit_undo_and_redo, test_report_counter_staff_not_on_the_pos_profile,
               test_sales_user_may_open_and_close_the_counter, test_session_permissions_undo_and_redo,
               test_mrp_column_on_receipt_after_the_rate, test_mrp_column_on_invoice_read_only_and_not_on_order, test_unit_and_qty_headers, test_mrp_typed_on_receipt_reaches_invoice_price_unchanged,
-              test_mrp_columns_undo_and_redo, test_pos_patch_controls_have_fieldnames, test_no_secret_values_in_files]:
+              test_mrp_columns_undo_and_redo, test_pos_patch_controls_have_fieldnames, test_product_name_not_item_code_shown, test_no_secret_values_in_files]:
         run(t)
     print(f"\n{sum(RESULTS)}/{len(RESULTS)} passed")
     sys.exit(0 if all(RESULTS) else 1)
