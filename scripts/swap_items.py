@@ -1,4 +1,4 @@
-"""One-time swap of the local TEST items to the new naming (Piece A2). Dry run by default; local test site only (container pharma-erp-backend-1, site frontend).
+"""One-time swap of the local TEST items to the new naming (Piece A2). Dry run by default.
   python3 -I scripts/swap_items.py            list what would change (dry run)
   python3 -I scripts/swap_items.py --apply    write scripts/item_swap_manifest.json FIRST (every old value), then change the items
   python3 -I scripts/swap_items.py --undo     put every old value back from the manifest
@@ -9,7 +9,11 @@ import json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import erp
 
-MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "item_swap_manifest.json")
+# Local defaults; on another site set CONTAINER, SITE and MANIFEST (a path OUTSIDE the repo clone, e.g. /root/tenant/<site>/manifests/item_swap.json) and ERP_BASE / ERP_HOST for erp.py.
+# Needs the docker CLI on the machine that runs it (plain python3, standard library only).
+MANIFEST = os.environ.get("MANIFEST", os.path.join(os.path.dirname(os.path.abspath(__file__)), "item_swap_manifest.json"))
+CONTAINER = os.environ.get("CONTAINER", "pharma-erp-backend-1")
+SITE = os.environ.get("SITE", "frontend")
 FIELDS = ("item_name", "custom_generic_name", "default_item_manufacturer")
 MAKER = "TEST-Maker"
 
@@ -23,8 +27,9 @@ def plan():
         old = {f: i[f] for f in FIELDS}
         new = dict(old)
         if i["name"].startswith("TEST-"):
-            new["item_name"] = i["name"]
-            new["custom_generic_name"] = i["item_name"] if i["item_group"] == "Medicine" else None
+            if i["item_name"] != i["name"]:  # already swapped (Product Name = code text): leave name and generic alone, so a second run changes nothing
+                new["item_name"] = i["name"]
+                new["custom_generic_name"] = i["item_name"] if i["item_group"] == "Medicine" else None
             new["default_item_manufacturer"] = i["default_item_manufacturer"] or MAKER
         elif i["item_group"] == "Medicine" and not i["default_item_manufacturer"]:
             new["default_item_manufacturer"] = MAKER
@@ -35,9 +40,9 @@ def plan():
 
 def write_db(changes):
     """changes: [(item, {field: value})]. Runs inside the container with frappe's own database layer; no hooks."""
-    code = ("import json, frappe\nfrappe.init(site='frontend'); frappe.connect()\nfor n, v in json.loads(%r):\n"
-            "    frappe.db.set_value('Item', n, v, update_modified=False)\nfrappe.db.commit()\nprint('written', len(json.loads(%r)))\n") % (json.dumps(changes), json.dumps(changes))
-    r = subprocess.run(["docker", "exec", "-i", "pharma-erp-backend-1", "bash", "-c", "cd /home/frappe/frappe-bench/sites && ../env/bin/python -"], input=code, capture_output=True, text=True)
+    code = ("import json, frappe\nfrappe.init(site=%r); frappe.connect()\nfor n, v in json.loads(%r):\n"
+            "    frappe.db.set_value('Item', n, v, update_modified=False)\nfrappe.db.commit()\nprint('written', len(json.loads(%r)))\n") % (SITE, json.dumps(changes), json.dumps(changes))
+    r = subprocess.run(["docker", "exec", "-i", CONTAINER, "bash", "-c", "cd /home/frappe/frappe-bench/sites && ../env/bin/python -"], input=code, capture_output=True, text=True)
     if r.returncode:
         sys.exit("database write failed: " + r.stderr[-400:])
     print(r.stdout.strip().splitlines()[-1])
