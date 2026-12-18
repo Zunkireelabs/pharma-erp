@@ -300,6 +300,16 @@ def test_one_active_workflow_each():
           len(by.get("Purchase Order", [])) == 1 and len(by.get("Purchase Invoice", [])) == 1 and "Purchase Receipt" not in by, str(by))
 
 
+def test_receipt_required():
+    v = erp.doc("Buying Settings", "Buying Settings")["data"].get("pr_required")
+    check("Buying Settings: Purchase Receipt Required = Yes", v == "Yes", f"pr_required={v}")
+    r = erp.create("Purchase Invoice", {"supplier": "TEST-Supplier", "company": "Test Pharmacy", "bill_no": "TEST-NOREC-1", "bill_date": "2026-12-01",
+                                        "remarks": "TEST-no-receipt", "items": [{"item_code": "TEST-ITEM-A", "qty": 1, "rate": 8}]})
+    if "data" in r:
+        _drop("Purchase Invoice", r["data"]["name"])  # scratch draft made by this test only
+    check("invoice for a stock item with no receipt is refused", "_error" in r and "Purchase Receipt Required" in str(r.get("msg")), str(r.get("msg", "saved"))[:90])
+
+
 def test_submit_only_for_approvers():
     for dt, approver in (("Purchase Order", "Purchase Approver"), ("Purchase Invoice", "Accounts Approver")):
         rows = erp.call("GET", "/api/method/frappe.core.page.permission_manager.permission_manager.get_permissions", params={"doctype": dt}).get("message", [])
@@ -600,6 +610,7 @@ def _main():
     test_bonus_zero()
     test_bonus_mismatch_detected()
     test_one_active_workflow_each()
+    test_receipt_required()
     test_submit_only_for_approvers()
     test_approver_moves_po()
     test_bonus_over_order_allowed()

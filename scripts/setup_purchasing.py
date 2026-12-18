@@ -326,6 +326,12 @@ def setup_buying_settings() -> None:
         manifest_restore("Buying Settings", "Buying Settings", "maintain_same_rate", cur)
         r = erp.update("Buying Settings", "Buying Settings", {"maintain_same_rate": 0})
         assert "_error" not in r, r
+    # An invoice can only be made after a receipt exists (stock is added on the receipt). Was set by hand on the test site; a fresh site has "No".
+    cur = erp.doc("Buying Settings", "Buying Settings")["data"].get("pr_required")
+    if cur != "Yes":
+        manifest_restore("Buying Settings", "Buying Settings", "pr_required", cur)
+        r = erp.update("Buying Settings", "Buying Settings", {"pr_required": "Yes"})
+        assert "_error" not in r, r
 
 
 def setup_roles_users() -> None:

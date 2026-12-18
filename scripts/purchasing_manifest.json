@@ -539,6 +539,12 @@
    "Stock Settings",
    "item_naming_by",
    "Naming Series"
+  ],
+  [
+   "Buying Settings",
+   "Buying Settings",
+   "pr_required",
+   "No"
   ]
  ],
  "reset_perms": [
