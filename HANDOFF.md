@@ -210,6 +210,16 @@ What a counter sale does now: POS screen (`/desk/selling/point-of-sale`, Sales U
 - **Next / open:** several sites in one stack (phase 1), pipeline for many sites (phase 5), infra (phase 6), branding on a new site, address step with real SHOP_ADDRESS, hand-over of live to Nexa only with the lead's and the user's OK.
 
 
+## Status 2026-12-15: Nexa Pharmacy is on live
+- **Live now:** site `nexa.erp.zunkireelabs.com` (own database, same containers): company Nexa Pharmacy (NP), POS Profile Counter-1, customer Walk-in, 0 items, 0 TEST- records, users Administrator + Guest. Valid certificate; `pharma-inventory` still answers 200. PR #13 (routers) merged and deployed. Run by infra-ops over SSH (option a, no workflow); scripts: setup_company, setup_purchasing, setup_selling. Shop details are empty (`TENANT_DEMO=0`, no prefix): add them later in `/root/tenant/nexa/shop.env` and re-run `setup_selling`.
+- **Server paths:** `/root/tenant/nexa/shop.env` (600, five keys, empty values), `/root/tenant/nexa/manifests/` (selling.json, purchasing.json: the undo lists). Project folder `/home/zunkireelabs/devprojects/webapps/pharma-erp-prod`; on that server `~` is `/root` (use that path in `-v` mounts).
+- **Admin password:** a temporary one was generated on the server, shown once to the owner, who logged in and changed it in the browser on 2026-12-15 (reported by the owner, not seen by us). It is in no file. `frontend` was not touched except the usual migrate.
+- **Lessons:** the setup container needs `scripts/` AND `assets/` mounted; bench has no `get-config`; frappe python must start in `sites/`; the memory gate (1500 MB available) was met only barely (run 2 used 1200); server has ~2 GB spare shared with other projects.
+- **POS shift:** POS-OPE-2026-00006 on live was closed by the owner (live shows 0 open).
+- **frontend counts:** saved before (05:02Z) and after Nexa; the later counts are higher (an invoice, a bill, a POS shift, an item): explained by the owner (someone used the test site), not proven by logs.
+- **Image tag:** the live backend image is named `pharma-erp-prod:latest` (not the tag `zunkiree/pharma:v16.61.0-11`). The `-11` code is live: the owner reports the Item form on the test site shows "Zunkiree ERP" with no "Learn more" (reported by the owner, not seen by us).
+- **Nexa branding:** the owner reports Nexa shows "Zunkiree ERP" and the logo (reported by the owner, not seen by us).
+- **Not checked:** realtime in a browser, backups (still off by decision), roles and colleague accounts on Nexa.
 
 ## Status 2026-12-18 (local work, not yet on live)
 - **Done locally, three commits on `feature/product-name-generic-maker`** (PR open, not merged): B `f34ed14` (Buying Settings "Purchase Receipt Required" = Yes; it had been set by hand on the test site only, so Nexa and any new site had No), A1 `332c1dc` (Item Code automatic and never shown; item column headed "Product Name"; brand.js shows names only), A2 `1235a54` (Product Name / Generic Name / Manufacturer, duplicate rule in `branding_app/.../items.py`, bill and 3 reports, swap script). Local image `zunkiree/pharma:v16.61.0-13`. Suites on the local site: purchasing 105/105, selling 178/178.
