@@ -250,7 +250,22 @@ async function make_batch(frm, cdt, cdn) {
 ROW_EVENTS.custom_batch_code = (frm, cdt, cdn) => make_batch(frm, cdt, cdn);
 ROW_EVENTS.custom_expiry_date = (frm, cdt, cdn) => make_batch(frm, cdt, cdn);
 ROW_EVENTS.item_code = (frm, cdt, cdn) => make_batch(frm, cdt, cdn);
+// Rows made from a Purchase Order: fill Purchase qty and Rate from the PO once per row, only while the receipt is still unsaved.
+// A saved, reopened or refreshed receipt never gets the PO numbers back (is_new() is false; the row list is remembered per form).
+function po_prefill(frm) {
+  if (!frm.is_new()) { return; }
+  frm.__zk_po_done = frm.__zk_po_done || {};
+  (frm.doc.items || []).forEach(r => {
+    if (frm.__zk_po_done[r.name]) { return; }
+    frm.__zk_po_done[r.name] = 1;
+    const v = zkPoPrefill(r);
+    if (!v) { return; }
+    if (v.custom_bill_rate !== undefined) { frappe.model.set_value(r.doctype, r.name, 'custom_bill_rate', v.custom_bill_rate); }
+    if (v.custom_paid_qty !== undefined) { frappe.model.set_value(r.doctype, r.name, 'custom_paid_qty', v.custom_paid_qty); }
+  });
+}
 frappe.ui.form.on('Purchase Receipt', {
+  refresh: po_prefill,
   validate(frm) {
     (frm.doc.items || []).forEach(r => {
       if (r.item_code && flt(r.custom_paid_qty) <= 0) {

@@ -21,3 +21,12 @@ function zkUnitRows(rows, pcsPerStrip, stripsPerBox) {
   if (s > 0) { out.push({uom: "Box", conversion_factor: p * s}); }
   return {error: "", rows: out};
 }
+// Receipt row made from a Purchase Order: Purchase qty starts as the PO qty and the supplier bill rate as the PO rate (bonus stays 0).
+// Returns only the boxes that are empty (blank, 0), rate first so the row's price is never recalculated with an empty rate; null when nothing is to be filled.
+function zkPoPrefill(r) {
+  if (!r || !r.item_code || !r.purchase_order_item || !(Number(r.qty) > 0)) { return null; }
+  const v = {};
+  if (!(Number(r.custom_bill_rate) > 0)) { v.custom_bill_rate = Number(r.rate) || 0; }
+  if (!(Number(r.custom_paid_qty) > 0)) { v.custom_paid_qty = Number(r.qty); }
+  return Object.keys(v).length ? v : null;
+}
