@@ -1,0 +1,52 @@
+{
+ "Sales Invoice": [
+  [
+   "posting_date",
+   "custom_bs_date",
+   "Date (B.S.)"
+  ],
+  [
+   "due_date",
+   "custom_bs_due_date",
+   "Due date (B.S.)"
+  ]
+ ],
+ "Purchase Invoice": [
+  [
+   "posting_date",
+   "custom_bs_date",
+   "Date (B.S.)"
+  ],
+  [
+   "bill_date",
+   "custom_bs_bill_date",
+   "Bill date (B.S.)"
+  ],
+  [
+   "due_date",
+   "custom_bs_due_date",
+   "Due date (B.S.)"
+  ]
+ ],
+ "Purchase Receipt": [
+  [
+   "posting_date",
+   "custom_bs_date",
+   "Date (B.S.)"
+  ]
+ ],
+ "Payment Entry": [
+  [
+   "posting_date",
+   "custom_bs_date",
+   "Date (B.S.)"
+  ]
+ ],
+ "Purchase Order": [
+  [
+   "transaction_date",
+   "custom_bs_date",
+   "Date (B.S.)"
+  ]
+ ]
+}

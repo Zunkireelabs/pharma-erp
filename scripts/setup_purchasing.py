@@ -110,6 +110,18 @@ def setup_fields() -> None:
         ensure_custom_field(dt, "custom_mrp_piece", fieldtype="Currency", label="MRP per piece", read_only=1, insert_after="custom_mrp_strip")
 
 
+def setup_bs_fields() -> None:
+    """A B.S. date text field beside each English date listed in scripts/bs_fields.json (generated from bs_dates.py by build_bs_dates.py). The server hook and the
+    browser script fill it and read it; outside 2080-2084 it stays blank."""
+    for dt, rows in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bs_fields.json"))).items():
+        has_set_posting_time = bool(erp.get("DocField", filters=[["parent", "=", dt], ["fieldname", "=", "set_posting_time"]], fields=["name"]).get("data"))
+        for ad, bs, label in rows:
+            # the B.S. field is read-only exactly when the English one is: ERPNext works the due date out from the payment terms, and sets the posting date to today unless "Edit Posting Date" is ticked
+            ro = "eval:doc.payment_terms_template" if ad == "due_date" else ("eval:!doc.set_posting_time" if ad == "posting_date" and has_set_posting_time else "")
+            ensure_custom_field(dt, bs, fieldtype="Data", label=label, insert_after=ad, read_only=0, read_only_depends_on=ro,
+                                description="Fills from the English date. Type a B.S. date as YYYY/MM/DD and the English date follows. Shown for 2080 to 2084 only.")
+
+
 def setup_grids() -> None:
     # Receipt table: 7 columns. item_code column shows the generic name (Item title field).
     for f in ("qty", "rejected_qty", "rate"):
@@ -462,6 +474,7 @@ if __name__ == "__main__":
     setup_item_groups()
     setup_grids()  # first: un-hides Item Name on rows before the fields are re-saved
     setup_fields()
+    setup_bs_fields()
     setup_grids()
     setup_mismatch_report()
     setup_client_scripts()
