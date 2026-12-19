@@ -90,10 +90,13 @@ def setup_fields() -> None:
     ensure_custom_field("Item", "custom_expiry_return", fieldtype="Check", label="Expiry return allowed", insert_after="custom_shelf_no")
     ensure_custom_field("Item", "custom_return_months", fieldtype="Int", label="Return alert months before expiry", default="3",
                         insert_after="custom_expiry_return", depends_on="custom_expiry_return")
-    ensure_custom_field("Purchase Order Item", "custom_generic_name", fieldtype="Data", label="Generic name", read_only=1, in_list_view=0, hidden=1,
+    # the column beside Product Name is the Generic Name (blank when the item has none); the row's own item_name is hidden (see setup_grids)
+    ensure_custom_field("Purchase Order Item", "custom_generic_name", fieldtype="Data", label="Generic Name", read_only=1, in_list_view=1, hidden=0,
+                        fetch_from="item_code.custom_generic_name", insert_after="item_name")
+    ensure_custom_field("Sales Invoice Item", "custom_generic_name", fieldtype="Data", label="Generic Name", read_only=1, in_list_view=1, hidden=0,
                         fetch_from="item_code.custom_generic_name", insert_after="item_name")
     for dt in ("Purchase Receipt Item", "Purchase Invoice Item"):
-        g = dict(fieldtype="Data", read_only=1, fetch_from="item_code.custom_generic_name", label="Generic name", in_list_view=0, hidden=1, insert_after="item_name")
+        g = dict(fieldtype="Data", read_only=1, fetch_from="item_code.custom_generic_name", label="Generic Name", in_list_view=1, hidden=0, insert_after="item_name")
         ensure_custom_field(dt, "custom_generic_name", **g)
         ensure_custom_field(dt, "custom_pharmacy_sb", fieldtype="Section Break", label="Batch, bonus and expiry return", insert_after="custom_generic_name")
         ensure_custom_field(dt, "custom_batch_code", fieldtype="Data", label="Batch no.", in_list_view=1, insert_after="custom_pharmacy_sb")
@@ -135,7 +138,6 @@ def setup_grids() -> None:
             if erp.get("DocField", filters=[["parent", "=", dt], ["fieldname", "=", f]], fields=["name"]).get("data"):
                 ensure_property(dt, f, "precision", 4)
     # Order table: Medicine, Generic name, Manufacturer, Required By, Qty, Rate, Amount (UOM and warehouse move to the pop-up)
-    ensure_property("Purchase Order Item", "item_name", "hidden", 0)
     ensure_property("Purchase Order Item", "manufacturer", "in_list_view", 1)
     ensure_property("Purchase Order Item", "uom", "in_list_view", 1)  # Task 18: the unit and its factor are visible on every purchase table
     for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item"):
@@ -160,6 +162,8 @@ def setup_grids() -> None:
     for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item"):
         ensure_property(dt, "item_code", "label", "Product Name")
         ensure_property(dt, "item_name", "in_list_view", 0)
+        ensure_property(dt, "item_name", "reqd", 0)  # ERPNext refuses a hidden field that is also mandatory; the row's name is filled from the item (fetch_from) either way
+        ensure_property(dt, "item_name", "hidden", 1)  # no "Item Name" anywhere in the table, the column chooser or the row pop-up: Product Name and Generic Name are shown instead
 
 
 
@@ -472,7 +476,7 @@ def setup_payment_modes() -> None:
 if __name__ == "__main__":
     erp.login()
     setup_item_groups()
-    setup_grids()  # first: un-hides Item Name on rows before the fields are re-saved
+    setup_grids()  # first: the row properties before the fields are re-saved
     setup_fields()
     setup_bs_fields()
     setup_grids()

@@ -68,17 +68,48 @@ def test_fields_exist():
         check(f"{dt} has its custom fields", not missing, "missing " + ",".join(missing))
 
 
+def test_row_tables_show_product_and_generic_name():
+    """The words "Item Name" must not appear in any item table: the column beside Product Name is the Generic Name; the row's own item_name is hidden (and so is the Item Code)."""
+    for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item"):
+        fs = meta(dt)["fields"]
+        shown = [f for f in fs if f.get("in_list_view") and not f.get("hidden")]
+        labels = [f.get("label") for f in shown]
+        i = [f["fieldname"] for f in shown]
+        g = next((f for f in fs if f["fieldname"] == "custom_generic_name"), {})
+        nm = next(f for f in fs if f["fieldname"] == "item_name")
+        ok = ("Product Name" in labels and "Generic Name" in labels and "Item Name" not in labels and "Item Code" not in labels
+              and i.index("custom_generic_name") == i.index("item_code") + 1 and nm.get("hidden") == 1 and not nm.get("in_list_view"))
+        check(f"{dt}: the table shows Product Name then Generic Name (no Item Name, no Item Code); the row's item_name field is hidden", ok, f"columns={labels} item_name hidden={nm.get('hidden')} generic={g.get('label')}/{g.get('in_list_view')}/{g.get('hidden')}")
+    rep = erp.doc("Report", "TEST-Medicines with no selling price")["data"]
+    check("the selling reports say Product Name and Generic Name, never Item Name", "Product Name" in rep["query"] and "Generic Name" in rep["query"] and "Item Name" not in rep["query"], "")
+
+
+def test_generic_name_fills_the_row_when_the_item_has_one():
+    made = []
+    try:
+        for item, want in (("TEST-Crocin Advance 500 - GSK", "Tab Paracetamol 500 mg"), ("TEST-PARA-500", None)):
+            r = erp.create("Purchase Order", {"supplier": "TEST-Supplier", "company": "Test Pharmacy", "title": "TEST-gen", "schedule_date": "2026-12-20",
+                "items": [{"item_code": item, "qty": 1, "rate": 8, "warehouse": "Stores - TP", "schedule_date": "2026-12-20"}]})
+            if "data" in r:
+                made.append(r["data"]["name"])
+            got = (r.get("data", {}).get("items") or [{}])[0].get("custom_generic_name")
+            check(f"a purchase order row for {item} carries the Generic Name {want!r} (blank when the item has none)", "data" in r and (got or None) == want, f"{got!r} {str(r.get('msg', ''))[:100]}")
+    finally:
+        for n in made:
+            _drop("Purchase Order", n)  # scratch drafts made by this test only
+
+
 def test_receipt_grid():
     cols = [f["fieldname"] for f in meta("Purchase Receipt Item")["fields"] if f.get("in_list_view")]
-    want = ["item_code", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]
-    check("receipt table shows exactly 9 columns (Product Name, batch, expiry, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse; no Item Name column; MRP and shelf are in the pop-up)", sorted(cols) == sorted(want), str(cols))
+    want = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]
+    check("receipt table shows exactly 10 columns (Product Name, Generic Name, batch, expiry, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse; no Item Name column; MRP and shelf are in the pop-up)", sorted(cols) == sorted(want), str(cols))
 
 
 def test_order_grid():
     fields = meta("Purchase Order Item")["fields"]
     cols = [f["fieldname"] for f in fields if f.get("in_list_view")]
-    want = ["item_code", "manufacturer", "qty", "rate", "amount", "uom"]
-    check("order table shows exactly: Product Name, Manufacturer, Qty, Unit, Rate, Amount (pieces per unit is in the pop-up; no Required By or Target Warehouse column; the user, 2026-12-04)", sorted(cols) == sorted(want), str(cols))
+    want = ["item_code", "custom_generic_name", "manufacturer", "qty", "rate", "amount", "uom"]
+    check("order table shows exactly: Product Name, Generic Name, Manufacturer, Qty, Unit, Rate, Amount (pieces per unit is in the pop-up; no Required By or Target Warehouse column; the user, 2026-12-04)", sorted(cols) == sorted(want), str(cols))
     lab = next(x for x in fields if x["fieldname"] == "item_code").get("label")
     check("order table first column is labelled Product Name", lab == "Product Name", str(lab))
 
@@ -875,6 +906,8 @@ def _main():
     test_batch_precreated_receipt()
     test_same_batch_two_items_refused()
     test_fields_exist()
+    test_row_tables_show_product_and_generic_name()
+    test_generic_name_fills_the_row_when_the_item_has_one()
     test_receipt_grid()
     test_item_groups_and_generic_rule()
     test_invoice_list_shows_payment_status()

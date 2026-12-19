@@ -531,6 +531,30 @@
   [
    "Custom Field",
    "Purchase Order-custom_bs_date"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-item_name-hidden"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-item_name-reqd"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-item_name-reqd"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-item_name-reqd"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-item_name-reqd"
+  ],
+  [
+   "Custom Field",
+   "Sales Invoice Item-custom_generic_name"
   ]
  ],
  "restore": [
