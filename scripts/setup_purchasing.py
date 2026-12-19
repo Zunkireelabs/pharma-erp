@@ -72,12 +72,19 @@ def setup_fields() -> None:
     for dt in ("Purchase Order", "Purchase Receipt", "Purchase Invoice"):
         ensure_custom_field(dt, "custom_supplier_dda_no", fieldtype="Data", label="Supplier DDA no.", read_only=1,
                             fetch_from="supplier.custom_dda_no", insert_after="supplier_name")
-    # Required only for medicines; soap, bandages etc. (group "Other (non-medicine)") may leave it blank
-    # (2026-12-02 change) Item Name now holds the generic name; the old custom field is kept but hidden and unused.
-    ensure_custom_field("Item", "custom_generic_name", fieldtype="Data", label="Generic name (old, unused)", insert_after="item_name", reqd=0,
-                        mandatory_depends_on="", hidden=1)
-    ensure_property("Item", "item_name", "label", "Item Name (generic name with strength)")
-    ensure_property("Item", "item_name", "mandatory_depends_on", "eval:doc.item_group=='Medicine'")
+    # Item form (Piece A2): Product Name (item_name) required for every item; Generic Name shown and required only for Medicine (the server clears it for other groups,
+    # zunkiree_pharma/items.py); Manufacturer required for Medicine. mandatory_depends_on is a form rule: API and imports can skip it.
+    med = "eval:doc.item_group=='Medicine'"
+    want = {"label": "Generic Name", "hidden": 0, "depends_on": med, "mandatory_depends_on": med}
+    cur = erp.doc("Custom Field", "Item-custom_generic_name").get("data") or {}
+    for k, v in want.items():
+        if cur and (cur.get(k) or 0 if k == "hidden" else cur.get(k) or "") != v:
+            manifest_restore("Custom Field", "Item-custom_generic_name", k, cur.get(k) if cur.get(k) is not None else ("" if k != "hidden" else 0))
+    ensure_custom_field("Item", "custom_generic_name", fieldtype="Data", insert_after="item_name", reqd=0, **want)
+    ensure_property("Item", "item_name", "label", "Product Name")
+    ensure_property("Item", "item_name", "reqd", 1)
+    ensure_property("Item", "item_name", "mandatory_depends_on", "")
+    ensure_property("Item", "default_item_manufacturer", "mandatory_depends_on", med)
     ensure_custom_field("Item", "custom_pieces_per_strip", fieldtype="Float", label="Pieces per strip (for MRP per piece)", default="1", insert_after="item_group")
     ensure_custom_field("Item", "custom_shelf_no", fieldtype="Data", label="Shelf no.", insert_after="item_group")
     ensure_custom_field("Item", "custom_expiry_return", fieldtype="Check", label="Expiry return allowed", insert_after="custom_shelf_no")
@@ -116,10 +123,7 @@ def setup_grids() -> None:
             if erp.get("DocField", filters=[["parent", "=", dt], ["fieldname", "=", f]], fields=["name"]).get("data"):
                 ensure_property(dt, f, "precision", 4)
     # Order table: Medicine, Generic name, Manufacturer, Required By, Qty, Rate, Amount (UOM and warehouse move to the pop-up)
-    ensure_property("Purchase Order Item", "item_code", "label", "Item Code")
-    ensure_property("Purchase Order Item", "item_name", "label", "Item Name")
     ensure_property("Purchase Order Item", "item_name", "hidden", 0)
-    ensure_property("Purchase Order Item", "item_name", "in_list_view", 1)
     ensure_property("Purchase Order Item", "manufacturer", "in_list_view", 1)
     ensure_property("Purchase Order Item", "uom", "in_list_view", 1)  # Task 18: the unit and its factor are visible on every purchase table
     for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item"):
@@ -138,17 +142,12 @@ def setup_grids() -> None:
     ensure_property("Purchase Invoice", "update_stock", "default", 0)
     ensure_property("Purchase Invoice", "update_stock", "hidden", 1)
     ensure_property("Item", "", "title_field", "item_name")
-    ensure_property("Item", "", "show_title_field_in_link", 0)  # links show the Item Code (brand + maker)
+    ensure_property("Item", "", "show_title_field_in_link", 1)  # the picker lists the Product Name; the grid cell is made name-only by brand.js
     # item picker column: ERPNext's own item search shows the brand name; the dropdown also lists the generic name and searches it
-    for dt in ("Purchase Receipt Item", "Purchase Invoice Item"):
-        ensure_property(dt, "item_code", "label", "Item Code")
-        ensure_property(dt, "item_name", "label", "Item Name")
-        ensure_property(dt, "item_name", "hidden", 0)
-        ensure_property(dt, "item_name", "in_list_view", 1)
-    # test medicines made before this change: copy the old generic name into Item Name
-    for it in erp.get("Item", fields=["name", "item_name", "custom_generic_name"], filters=[["custom_generic_name", "is", "set"]], limit_page_length=500).get("data", []):  # no "data" on a new empty site: the field is made later by setup_fields
-        if it["item_name"] != it["custom_generic_name"]:
-            erp.update("Item", it["name"], {"item_name": it["custom_generic_name"]})
+    # Item Code is automatic and never shown: the item_code column is the picker, headed "Product Name" (brand.js makes its cell name-only); no Item Name column
+    for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item"):
+        ensure_property(dt, "item_code", "label", "Product Name")
+        ensure_property(dt, "item_name", "in_list_view", 0)
 
 
 
@@ -310,12 +309,11 @@ def setup_item_manufacturer() -> None:
 
 
 def setup_item_naming() -> None:
-    # Staff type the Item Code: brand + maker, e.g. "Crocin Advance 500 - GSK". It must be unique, which blocks duplicate medicines.
-    # Item Name is left empty by staff and ERPNext copies the code into it; POS and bills show the Item Name.
+    # Item Code is automatic (STO-ITEM-year-number) and never shown; staff type the Product Name (item_name). A code sent by API is overwritten.
     cur = erp.doc("Stock Settings", "Stock Settings")["data"].get("item_naming_by")
-    if cur != "Item Code":
+    if cur != "Naming Series":
         manifest_restore("Stock Settings", "Stock Settings", "item_naming_by", cur)
-        r = erp.update("Stock Settings", "Stock Settings", {"item_naming_by": "Item Code"})
+        r = erp.update("Stock Settings", "Stock Settings", {"item_naming_by": "Naming Series"})
         assert "_error" not in r, r
 
 
@@ -325,6 +323,12 @@ def setup_buying_settings() -> None:
     if cur != 0:
         manifest_restore("Buying Settings", "Buying Settings", "maintain_same_rate", cur)
         r = erp.update("Buying Settings", "Buying Settings", {"maintain_same_rate": 0})
+        assert "_error" not in r, r
+    # An invoice can only be made after a receipt exists (stock is added on the receipt). Was set by hand on the test site; a fresh site has "No".
+    cur = erp.doc("Buying Settings", "Buying Settings")["data"].get("pr_required")
+    if cur != "Yes":
+        manifest_restore("Buying Settings", "Buying Settings", "pr_required", cur)
+        r = erp.update("Buying Settings", "Buying Settings", {"pr_required": "Yes"})
         assert "_error" not in r, r
 
 

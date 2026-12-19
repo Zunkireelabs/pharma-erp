@@ -75,7 +75,9 @@
         {%- set ed = frappe.utils.getdate(exp) if exp else None %}
     <tr>
       <td>{{ sn.i }}.</td>
-      <td>{{ row.item_name }}</td>
+      {#- Particular: the Product Name, and the Generic Name on a second line only when it exists and differs -#}
+      {%- set gen = frappe.db.get_value("Item", row.item_code, "custom_generic_name") %}
+      <td>{{ row.item_name }}{% if gen and (gen|trim|lower) != ((row.item_name or "")|trim|lower) %}<br>{{ gen }}{% endif %}</td>
       <td>{{ e.batch_no or "" }}</td>
       <td>{{ ("%02d/%04d"|format(ed.month, ed.year)) if ed else "" }}</td>
       <td class="n">{{ q|int if q == q|int else q }}{{ (" " ~ row.uom) if (row.uom and row.uom != row.stock_uom) else "" }}</td>

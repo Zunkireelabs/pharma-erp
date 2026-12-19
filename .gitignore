@@ -22,3 +22,6 @@ scripts/.s9_state.json
 !.env.example
 # Local login cookies (curl cookie jars)
 cookies.txt
+
+# local state of the one-time item swap (the script writes it fresh; on a server set MANIFEST outside the clone)
+scripts/item_swap_manifest.json

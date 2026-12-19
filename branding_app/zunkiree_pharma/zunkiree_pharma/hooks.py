@@ -14,3 +14,6 @@ extend_bootinfo = ["zunkiree_pharma.api.extend_bootinfo"]
 
 # Same filter for callers of the whitelisted API (/api/method/frappe.apps.get_apps).
 override_whitelisted_methods = {"frappe.apps.get_apps": "zunkiree_pharma.api.get_apps"}
+
+# Product Name required, Generic Name only for Medicine, Product Name + Manufacturer unique (zunkiree_pharma/items.py)
+doc_events = {"Item": {"before_validate": "zunkiree_pharma.items.before_validate", "validate": "zunkiree_pharma.items.validate"}}

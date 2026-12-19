@@ -46,6 +46,13 @@
   }
   stripDocLinks(document);
   new MutationObserver(function () { stripDocLinks(document); }).observe(document.documentElement, { childList: true, subtree: true });
+  // Item links show the product name only, never "CODE: name" (ERPNext's own formatter in utils.js adds the code). The code is automatic and not for staff.
+  function itemName(value, doc) { return (doc && doc.item_name) || value; }
+  function itemLinks() {
+    const f = window.frappe;
+    if (f && f.form && f.form.link_formatters && f.form.link_formatters.Item !== itemName) { f.form.link_formatters.Item = itemName; }
+  }
+  itemLinks(); setInterval(itemLinks, 2000);
   // The Z logo (the dock's "shell-header" link) normally opens the apps screen (/desk): send it to the user's own home instead.
   document.addEventListener("click", function (e) {
     const a = e.target && e.target.closest && e.target.closest("a.shell-header");
