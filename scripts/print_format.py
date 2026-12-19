@@ -70,7 +70,17 @@ def setup_bill() -> None:
         assert "_error" not in r, r
 
 
+def setup_purchase_prints() -> None:
+    """The print of a Purchase Order and a Purchase Invoice: Product Name (and Generic Name), never the Item Code. One text (scripts/print/purchase_doc.html), installed as
+    'Zunkiree Purchase Order' and 'Zunkiree Purchase Invoice' and made the default print format of each. Undo: the manifest entries delete the formats and the default setters."""
+    html = open(os.path.join(HERE, "print", "purchase_doc.html"), encoding="utf-8").read()
+    for dt in ("Purchase Order", "Purchase Invoice"):
+        ss.ensure_doc("Print Format", "Zunkiree " + dt, {"doc_type": dt, "print_format_type": "Jinja", "custom_format": 1, "standard": "No", "disabled": 0, "html": html})
+        ss.ensure_property(dt, "", "default_print_format", "Zunkiree " + dt)
+
+
 if __name__ == "__main__":
     erp.login()
     setup_bill()
-    print("bill installed")
+    setup_purchase_prints()
+    print("bill and purchase prints installed")

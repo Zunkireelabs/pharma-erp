@@ -561,6 +561,7 @@ def main() -> None:
     setup_units.apply()
     import print_format
     print_format.setup_bill()
+    print_format.setup_purchase_prints()
     import setup_branding
     setup_branding.apply()
     print("prices:", setup_selling_prices())

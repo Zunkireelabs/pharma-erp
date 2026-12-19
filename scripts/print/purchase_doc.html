@@ -1,0 +1,52 @@
+{# Zunkiree purchase print: one text for Purchase Order and Purchase Invoice (scripts/print_format.py installs it twice). Never prints the Item Code: the Product Name, and the Generic Name on a second line when the item has one and it differs. #}
+<style>
+  .pd { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; line-height: 1.4; }
+  .pd .shop { font-size: 18px; font-weight: bold; } .pd .title { font-size: 16px; font-weight: bold; margin: 8px 0 6px; text-transform: uppercase; }
+  .pd table { width: 100%; border-collapse: collapse; } .pd td, .pd th { padding: 3px 6px; vertical-align: top; text-align: left; color: #000; }
+  .pd .meta td { padding: 1px 6px 1px 0; } .pd .meta td.k { color: #444; width: 120px; }
+  .pd table.items { margin-top: 10px; border: 1px solid #000; } .pd table.items th { border-bottom: 1px solid #000; background: #eee; }
+  .pd table.items td { border-bottom: 1px solid #ccc; } .pd table.items tr { page-break-inside: avoid; }
+  .pd .r { text-align: right !important; } .pd .gen { color: #444; font-size: 11px; }
+  .pd table.totals { width: 55%; margin-left: auto; margin-top: 8px; } .pd table.totals td.k { text-align: right; } .pd table.totals td.v { text-align: right; width: 38%; }
+  .pd .grand td { font-weight: bold; border-top: 1px solid #000; border-bottom: 1px solid #000; } .pd .words { margin-top: 8px; }
+</style>
+{%- set co = frappe.db.get_value("Company", doc.company, ["company_name", "custom_shop_name", "tax_id", "phone_no"], as_dict=True) or {} -%}
+{%- set is_po = doc.doctype == "Purchase Order" -%}
+{%- set money = (doc.currency or "NPR") -%}
+{%- set d1 = doc.transaction_date if is_po else doc.posting_date -%}
+<div class="pd">
+  <div class="shop">{{ co.custom_shop_name or co.company_name or doc.company }}</div>
+  <div>{% if co.tax_id %}PAN: {{ co.tax_id }}{% endif %}{% if co.phone_no %}{{ "  " if co.tax_id else "" }}Phone: {{ co.phone_no }}{% endif %}</div>
+  <div class="title">{{ "Purchase Order" if is_po else "Purchase Invoice" }}</div>
+  <table class="meta"><tr>
+    <td style="width:50%"><table class="meta">
+      <tr><td class="k">Supplier</td><td>{{ doc.supplier_name or doc.supplier }}</td></tr>
+      {%- if doc.custom_supplier_dda_no %}<tr><td class="k">Supplier DDA no.</td><td>{{ doc.custom_supplier_dda_no }}</td></tr>{% endif %}
+      {%- if not is_po and doc.bill_no %}<tr><td class="k">Supplier invoice no.</td><td>{{ doc.bill_no }}{% if doc.bill_date %} ({{ frappe.utils.formatdate(doc.bill_date) }}){% endif %}</td></tr>{% endif %}
+    </table></td>
+    <td><table class="meta">
+      <tr><td class="k">{{ "Order no." if is_po else "Invoice no." }}</td><td>{{ doc.name }}</td></tr>
+      <tr><td class="k">Date</td><td>{{ frappe.utils.formatdate(d1) }}{% if doc.custom_bs_date %} &nbsp; ({{ doc.custom_bs_date }} B.S.){% endif %}</td></tr>
+      {%- if is_po and doc.schedule_date %}<tr><td class="k">Required by</td><td>{{ frappe.utils.formatdate(doc.schedule_date) }}</td></tr>{% endif %}
+      {%- if not is_po and doc.due_date %}<tr><td class="k">Due date</td><td>{{ frappe.utils.formatdate(doc.due_date) }}{% if doc.custom_bs_due_date %} &nbsp; ({{ doc.custom_bs_due_date }} B.S.){% endif %}</td></tr>{% endif %}
+    </table></td></tr></table>
+  <table class="items">
+    <tr><th style="width:5%">No</th><th>Product Name</th><th class="r" style="width:10%">Quantity</th><th style="width:9%">Unit</th><th class="r" style="width:14%">Rate</th><th class="r" style="width:16%">Amount</th></tr>
+    {%- for row in doc.items %}
+    {%- set gen = row.custom_generic_name or frappe.db.get_value("Item", row.item_code, "custom_generic_name") or "" %}
+    <tr><td>{{ loop.index }}</td>
+      <td>{{ row.item_name }}{% if gen and (gen|trim|lower) != ((row.item_name or "")|trim|lower) %}<div class="gen">{{ gen }}</div>{% endif %}</td>
+      <td class="r">{{ row.qty|int if row.qty == row.qty|int else row.qty }}</td><td>{{ row.uom }}</td>
+      <td class="r">{{ frappe.utils.fmt_money(row.rate, currency=money) }}</td><td class="r">{{ frappe.utils.fmt_money(row.amount, currency=money) }}</td></tr>
+    {%- endfor %}
+  </table>
+  <table class="totals">
+    <tr><td class="k">Total</td><td class="v">{{ frappe.utils.fmt_money(doc.total, currency=money) }}</td></tr>
+    {%- if doc.discount_amount %}<tr><td class="k">Discount</td><td class="v">- {{ frappe.utils.fmt_money(doc.discount_amount, currency=money) }}</td></tr>{% endif %}
+    {%- for t in doc.taxes %}<tr><td class="k">{{ t.description }}</td><td class="v">{{ frappe.utils.fmt_money(t.tax_amount, currency=money) }}</td></tr>{% endfor %}
+    <tr class="grand"><td class="k">Grand total</td><td class="v">{{ frappe.utils.fmt_money(doc.grand_total, currency=money) }}</td></tr>
+    {%- if doc.rounded_total and doc.rounded_total != doc.grand_total %}<tr><td class="k">Rounded total</td><td class="v">{{ frappe.utils.fmt_money(doc.rounded_total, currency=money) }}</td></tr>{% endif %}
+  </table>
+  {%- if doc.in_words %}<div class="words">In words: {{ doc.in_words }}</div>{% endif %}
+  {%- if doc.remarks and not is_po %}<div class="words">Remarks: {{ doc.remarks }}</div>{% endif %}
+</div>

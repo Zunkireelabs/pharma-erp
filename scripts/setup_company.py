@@ -8,10 +8,17 @@ import erp
 import tenant as T
 
 
+# Nepal fiscal years (Shrawan 1 to Ashadh end), confirmed by the owner on 2026-12-18. Their length changes from year to year (the 2084/85 year has 365 days minus one),
+# so there is no rule to compute: this table is the one place; add the next year here and in a test when the owner confirms it.
+FISCAL_YEARS = {"2026-2027": ("2026-07-17", "2027-07-16"), "2027-2028": ("2027-07-17", "2028-07-15"), "2028-2029": ("2028-07-16", "2029-07-15")}
+
+
 def fy(today: datetime.date):
-    """Nepal fiscal year: 16 July to 15 July. Returns (start, end) of the one that holds `today`."""
-    y = today.year if today >= datetime.date(today.year, 7, 16) else today.year - 1
-    return f"{y}-07-16", f"{y + 1}-07-15"
+    """(start, end) of the Nepal fiscal year that holds `today`; ValueError when it is outside the confirmed years."""
+    for start, end in FISCAL_YEARS.values():
+        if start <= today.isoformat() <= end:
+            return start, end
+    raise ValueError(f"{today} is outside the confirmed fiscal years {list(FISCAL_YEARS)}: add the next year to FISCAL_YEARS in setup_company.py")
 
 
 def company_exists() -> bool:

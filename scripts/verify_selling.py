@@ -939,12 +939,15 @@ def test_amount_in_words():
 BILL = "Zunkiree Bill"
 
 
-def bill_draft(rate=100, qty=1, customer="Walk-in", remarks="", doctor=None, paid=None, item="TEST-PARA-500", discount=0, rows=1, via_pos=False):
+def bill_draft(rate=100, qty=1, customer="Walk-in", remarks="", doctor=None, paid=None, item="TEST-PARA-500", discount=0, rows=1, via_pos=False, posting_date=None):
     """A throw-away POS draft for printing. Caller removes it with drop()."""
     body = {"customer": customer, "company": "Test Pharmacy", "is_pos": 1, "pos_profile": "TEST-Counter-1", "update_stock": 1, "set_warehouse": "Stores - TP",
             "taxes_and_charges": "Nepal Tax - TP", "remarks": remarks,
             "items": [{"item_code": item, "qty": qty, "rate": rate, "warehouse": "Stores - TP"} for _ in range(rows)],
             "payments": [{"mode_of_payment": "Cash", "amount": rate * qty * rows if paid is None else paid}]}
+    if posting_date:
+        body["set_posting_time"] = 1
+        body["posting_date"] = posting_date
     if via_pos:
         body["is_created_using_pos"] = 1  # what the real POS screen sets; ERPNext checks the open POS session only for such invoices
     if discount:
@@ -1731,7 +1734,7 @@ def test_credit_part_paid_and_bypass():
 
 
 # ---------- Task 13: branding app and image (build only; nothing on the running site) ----------
-IMAGE = "zunkiree/pharma:v16.61.0-13"
+IMAGE = "zunkiree/pharma:v16.61.0-14"
 APP_DIR = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP_DIR, "zunkiree_pharma")
 
@@ -2704,7 +2707,7 @@ def test_session_permissions_undo_and_redo():
     check("undo (permission reset) takes the counter rights away from Sales User again; applying again gives them back", back and again, f"back {back} again {again}")
 
 
-RECEIPT_COLS = ["item_code", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]  # the user's own list, 2026-12-04 (MRP and Unit moved to the row pop-up)
+RECEIPT_COLS = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]  # the user's own list, 2026-12-04 (MRP and Unit moved to the row pop-up)
 
 
 def _list_cols(dt):
@@ -2715,13 +2718,13 @@ def _list_cols(dt):
 def test_mrp_column_on_receipt_after_the_rate():
     erp.login()
     cols, f = _list_cols("Purchase Receipt Item")
-    ok = (cols == RECEIPT_COLS and len(cols) == 9 and f["custom_bill_rate"].get("label") == "Rate" and f["warehouse"].get("label") == "Warehouse" and f["custom_bonus_qty"].get("label") == "Bonus qty"
+    ok = (cols == RECEIPT_COLS and len(cols) == 10 and f["custom_bill_rate"].get("label") == "Rate" and f["warehouse"].get("label") == "Warehouse" and f["custom_bonus_qty"].get("label") == "Bonus qty"
           and f["custom_mrp_strip"].get("label") == "MRP per unit bought" and not f["custom_mrp_strip"].get("read_only") and not f["custom_mrp_strip"].get("hidden") and not f["uom"].get("hidden") and not f["custom_shelf_no"].get("hidden"))
-    check("receipt table: 9 columns (Product Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse); MRP per unit bought (still editable) and Shelf no. are in the row pop-up, not hidden", ok, str(cols))
+    check("receipt table: 10 columns (Product Name, Generic Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse); MRP per unit bought (still editable) and Shelf no. are in the row pop-up, not hidden", ok, str(cols))
 
 
-INVOICE_COLS = ["item_code", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount"]
-ORDER_COLS = ["item_code", "qty", "uom", "rate", "amount", "manufacturer"]
+INVOICE_COLS = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount"]
+ORDER_COLS = ["item_code", "custom_generic_name", "qty", "uom", "rate", "amount", "manufacturer"]
 
 
 def test_mrp_column_on_invoice_read_only_and_not_on_order():
@@ -2730,7 +2733,7 @@ def test_mrp_column_on_invoice_read_only_and_not_on_order():
     pcols, _ = _list_cols("Purchase Order Item")
     ok = (cols == INVOICE_COLS and f["custom_mrp_strip"].get("read_only") == 1 and not f["custom_mrp_strip"].get("hidden") and "custom_mrp_strip" not in pcols
           and sorted(pcols) == sorted(ORDER_COLS))
-    check("invoice table: 8 columns (Product Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount); the MRP is a read-only field in the row pop-up, not a column; the order table has 6 columns plus none of MRP, Required By, Target Warehouse", ok, f"{cols} / order {pcols}")
+    check("invoice table: 9 columns (Product Name, Generic Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount); the MRP is a read-only field in the row pop-up, not a column; the order table has 7 columns plus none of MRP, Required By, Target Warehouse", ok, f"{cols} / order {pcols}")
 
 
 def test_unit_and_qty_headers():
@@ -2858,6 +2861,38 @@ def test_bill_particular_product_name_and_generic():
     check("bill Particular: Product Name, then the Generic Name on a second line only when it exists and differs", two and one, f"medicine: {a[i:i + 2] if i >= 0 else a[:3]}; plain: {b[j:j + 2] if j >= 0 else b[:3]}")
 
 
+def test_bs_on_sales_invoice_and_pos():
+    erp.login()
+    made = []
+    try:
+        n = bill_draft(100)  # a POS-style invoice made by the API with NO B.S. value sent
+        made.append(n)
+        d = erp.doc("Sales Invoice", n)["data"]
+        want = _bs_text(d["posting_date"])
+        check("a POS invoice saved without any B.S value gets its B.S. date from the posting date", want and d.get("custom_bs_date") == want, f"{d['posting_date']} -> {d.get('custom_bs_date')!r} want {want!r}")
+        r = erp.update("Sales Invoice", n, {"custom_bs_date": "2083/09/10"})
+        check("without 'Edit Posting Date' ERPNext keeps the posting date at today, so a typed B.S. date cannot move it: the B.S. text shows today's date",
+              "data" in r and r["data"].get("custom_bs_date") == _bs_text(r["data"]["posting_date"]) and str(r["data"]["posting_date"]) == str(d["posting_date"]), str(r.get("msg", r.get("data", {}).get("posting_date")))[:100])
+        e = bill_draft(100, posting_date=str(d["posting_date"]))  # 'Edit Posting Date' ticked
+        made.append(e)
+        r = erp.update("Sales Invoice", e, {"custom_bs_date": "2083/09/10"})
+        check("with 'Edit Posting Date' ticked, typing only the B.S. date moves the posting date (2083/09/10 = 2026-12-25)", "data" in r and str(r["data"]["posting_date"]) == "2026-12-25", str(r.get("msg", r.get("data", {}).get("posting_date")))[:100])
+        late = bill_draft(100, posting_date="2028-05-10")
+        made.append(late)
+        dl = erp.doc("Sales Invoice", late)["data"]
+        check("a POS invoice dated 10 May 2028 (after the verified B.S. table) saves with a blank B.S. field", dl["posting_date"] == "2028-05-10" and not dl.get("custom_bs_date"), str(dl.get("custom_bs_date")))
+    finally:
+        for n in made:
+            drop(n)
+
+
+def _bs_text(iso):
+    import importlib, sys as _s
+    _s.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "branding_app", "zunkiree_pharma"))
+    import zunkiree_pharma.bs_dates as b
+    return b.ad_to_bs(iso)
+
+
 def _main():
     wait_for_erp()
     erp.login()
@@ -2906,7 +2941,7 @@ def _main():
               test_unit_undo_and_redo, test_report_counter_staff_not_on_the_pos_profile,
               test_sales_user_may_open_and_close_the_counter, test_session_permissions_undo_and_redo,
               test_mrp_column_on_receipt_after_the_rate, test_mrp_column_on_invoice_read_only_and_not_on_order, test_unit_and_qty_headers, test_mrp_typed_on_receipt_reaches_invoice_price_unchanged,
-              test_mrp_columns_undo_and_redo, test_pos_patch_controls_have_fieldnames, test_product_name_not_item_code_shown, test_bill_particular_product_name_and_generic, test_no_secret_values_in_files]:
+              test_mrp_columns_undo_and_redo, test_pos_patch_controls_have_fieldnames, test_product_name_not_item_code_shown, test_bill_particular_product_name_and_generic, test_bs_on_sales_invoice_and_pos, test_no_secret_values_in_files]:
         run(t)
     print(f"\n{sum(RESULTS)}/{len(RESULTS)} passed")
     sys.exit(0 if all(RESULTS) else 1)

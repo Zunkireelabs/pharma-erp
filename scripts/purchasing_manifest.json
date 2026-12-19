@@ -499,6 +499,62 @@
   [
    "Property Setter",
    "Item-default_item_manufacturer-mandatory_depends_on"
+  ],
+  [
+   "Custom Field",
+   "Sales Invoice-custom_bs_date"
+  ],
+  [
+   "Custom Field",
+   "Sales Invoice-custom_bs_due_date"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice-custom_bs_date"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice-custom_bs_bill_date"
+  ],
+  [
+   "Custom Field",
+   "Purchase Invoice-custom_bs_due_date"
+  ],
+  [
+   "Custom Field",
+   "Purchase Receipt-custom_bs_date"
+  ],
+  [
+   "Custom Field",
+   "Payment Entry-custom_bs_date"
+  ],
+  [
+   "Custom Field",
+   "Purchase Order-custom_bs_date"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-item_name-hidden"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-item_name-reqd"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-item_name-reqd"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-item_name-reqd"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-item_name-reqd"
+  ],
+  [
+   "Custom Field",
+   "Sales Invoice Item-custom_generic_name"
   ]
  ],
  "restore": [

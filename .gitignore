@@ -25,3 +25,7 @@ cookies.txt
 
 # local state of the one-time item swap (the script writes it fresh; on a server set MANIFEST outside the clone)
 scripts/item_swap_manifest.json
+
+# local state of the fiscal year setup (written fresh; on a server set FY_MANIFEST outside the clone)
+scripts/fiscal_year_manifest.json
+scripts/column_reset_manifest.json

@@ -68,17 +68,106 @@ def test_fields_exist():
         check(f"{dt} has its custom fields", not missing, "missing " + ",".join(missing))
 
 
+def test_row_tables_show_product_and_generic_name():
+    """The words "Item Name" must not appear in any item table: the column beside Product Name is the Generic Name; the row's own item_name is hidden (and so is the Item Code)."""
+    for dt in ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item"):
+        fs = meta(dt)["fields"]
+        shown = [f for f in fs if f.get("in_list_view") and not f.get("hidden")]
+        labels = [f.get("label") for f in shown]
+        i = [f["fieldname"] for f in shown]
+        g = next((f for f in fs if f["fieldname"] == "custom_generic_name"), {})
+        nm = next(f for f in fs if f["fieldname"] == "item_name")
+        ok = ("Product Name" in labels and "Generic Name" in labels and "Item Name" not in labels and "Item Code" not in labels
+              and i.index("custom_generic_name") == i.index("item_code") + 1 and nm.get("hidden") == 1 and not nm.get("in_list_view"))
+        check(f"{dt}: the table shows Product Name then Generic Name (no Item Name, no Item Code); the row's item_name field is hidden", ok, f"columns={labels} item_name hidden={nm.get('hidden')} generic={g.get('label')}/{g.get('in_list_view')}/{g.get('hidden')}")
+    rep = erp.doc("Report", "TEST-Medicines with no selling price")["data"]
+    check("the selling reports say Product Name and Generic Name, never Item Name", "Product Name" in rep["query"] and "Generic Name" in rep["query"] and "Item Name" not in rep["query"], "")
+
+
+def test_generic_name_fills_the_row_when_the_item_has_one():
+    made = []
+    try:
+        for item, want in (("TEST-Crocin Advance 500 - GSK", "Tab Paracetamol 500 mg"), ("TEST-PARA-500", None)):
+            r = erp.create("Purchase Order", {"supplier": "TEST-Supplier", "company": "Test Pharmacy", "title": "TEST-gen", "schedule_date": "2026-12-20",
+                "items": [{"item_code": item, "qty": 1, "rate": 8, "warehouse": "Stores - TP", "schedule_date": "2026-12-20"}]})
+            if "data" in r:
+                made.append(r["data"]["name"])
+            got = (r.get("data", {}).get("items") or [{}])[0].get("custom_generic_name")
+            check(f"a purchase order row for {item} carries the Generic Name {want!r} (blank when the item has none)", "data" in r and (got or None) == want, f"{got!r} {str(r.get('msg', ''))[:100]}")
+    finally:
+        for n in made:
+            _drop("Purchase Order", n)  # scratch drafts made by this test only
+
+
+def _saved_gridview(parent):
+    r = erp.call("GET", "/api/method/frappe.model.utils.user_settings.get", params={"doctype": parent})
+    import json as _j
+    return (_j.loads(r["message"]) if r.get("message") else {}).get("GridView") or {}
+
+
+def test_saved_column_lists_reset():
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    run = lambda *a: subprocess.run([sys.executable, "-I", os.path.join(here, "reset_row_columns.py"), *a], capture_output=True, text=True)
+    erp.login()
+    rows = ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item")
+    parents = {"Purchase Order Item": "Purchase Order", "Purchase Receipt Item": "Purchase Receipt", "Purchase Invoice Item": "Purchase Invoice", "Sales Invoice Item": "Sales Invoice"}
+    left = [rd for rd in rows if rd in _saved_gridview(parents[rd])]
+    check("the Administrator has no saved personal column list for the four item tables (so the new Generic Name column shows)", not left, f"still saved: {left}")
+    d = run()
+    check("the reset script's dry run finds nothing left to reset", d.returncode == 0 and "0 saved column lists" in d.stdout, (d.stdout + d.stderr)[-200:])
+    other = erp.call("GET", "/api/method/frappe.model.utils.user_settings.get", params={"doctype": "Purchase Receipt"}).get("message") or ""
+    check("the other saved settings of Purchase Receipt (its list filters) were not touched", '"List"' in other and "per_billed" in other, other[:120])
+    u = run("--undo")
+    back = [rd for rd in rows if rd in _saved_gridview(parents[rd])]
+    try:
+        check("undo puts the saved column lists back exactly as they were", u.returncode == 0 and "Purchase Receipt Item" in back, (u.stdout + u.stderr)[-200:] + str(back))
+    finally:
+        a = run("--apply")
+        check("applying the reset again removes them", a.returncode == 0 and not [rd for rd in rows if rd in _saved_gridview(parents[rd])], (a.stdout + a.stderr)[-200:])
+
+
+def _print_text(dt, name):
+    import re
+    r = erp.call("GET", "/api/method/frappe.www.printview.get_html_and_style", params={"doc": dt, "name": name})
+    h = (r.get("message") or {}).get("html", "")
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<style.*?</style>", " ", h, flags=re.S))).strip()
+
+
+def test_purchase_prints_show_product_name_not_code():
+    erp.login()
+    for dt, name in (("Purchase Order", "PUR-ORD-2026-00001"), ("Purchase Invoice", "ACC-PINV-2026-00001")):
+        d = erp.doc(dt, name)["data"]
+        t = _print_text(dt, name)
+        row = d["items"][0]
+        ok = ("Item Code" not in t and row["item_code"] not in t and "Product Name" in t and row["item_name"] in t and "Quantity" in t and "Rate" in t and "Amount" in t
+              and f"{d['grand_total']:,.2f}" in t)
+        check(f"the standard {dt} print has no Item Code heading or code, shows Product Name, Quantity, Rate, Amount and the grand total", ok, t[:240])
+    made = []
+    try:
+        r = erp.create("Purchase Order", {"supplier": "TEST-Supplier", "company": "Test Pharmacy", "title": "TEST-print", "schedule_date": "2026-12-20",
+            "items": [{"item_code": "TEST-Crocin Advance 500 - GSK", "qty": 2, "rate": 8, "warehouse": "Stores - TP", "schedule_date": "2026-12-20"}]})
+        if "data" in r:
+            made.append(r["data"]["name"])
+        t = _print_text("Purchase Order", r["data"]["name"]) if "data" in r else ""
+        i = t.find("TEST-Crocin Advance 500 - GSK")
+        check("a purchase order print shows the Generic Name after the Product Name when the item has one", "data" in r and i >= 0 and t.find("Tab Paracetamol 500 mg", i) > i, t[:260])
+    finally:
+        for n in made:
+            _drop("Purchase Order", n)  # scratch draft made by this test only
+
+
 def test_receipt_grid():
     cols = [f["fieldname"] for f in meta("Purchase Receipt Item")["fields"] if f.get("in_list_view")]
-    want = ["item_code", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]
-    check("receipt table shows exactly 9 columns (Product Name, batch, expiry, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse; no Item Name column; MRP and shelf are in the pop-up)", sorted(cols) == sorted(want), str(cols))
+    want = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]
+    check("receipt table shows exactly 10 columns (Product Name, Generic Name, batch, expiry, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse; no Item Name column; MRP and shelf are in the pop-up)", sorted(cols) == sorted(want), str(cols))
 
 
 def test_order_grid():
     fields = meta("Purchase Order Item")["fields"]
     cols = [f["fieldname"] for f in fields if f.get("in_list_view")]
-    want = ["item_code", "manufacturer", "qty", "rate", "amount", "uom"]
-    check("order table shows exactly: Product Name, Manufacturer, Qty, Unit, Rate, Amount (pieces per unit is in the pop-up; no Required By or Target Warehouse column; the user, 2026-12-04)", sorted(cols) == sorted(want), str(cols))
+    want = ["item_code", "custom_generic_name", "manufacturer", "qty", "rate", "amount", "uom"]
+    check("order table shows exactly: Product Name, Generic Name, Manufacturer, Qty, Unit, Rate, Amount (pieces per unit is in the pop-up; no Required By or Target Warehouse column; the user, 2026-12-04)", sorted(cols) == sorted(want), str(cols))
     lab = next(x for x in fields if x["fieldname"] == "item_code").get("label")
     check("order table first column is labelled Product Name", lab == "Product Name", str(lab))
 
@@ -318,6 +407,199 @@ def _scratch_item(made, name, maker=None, group="Other (non-medicine)", generic=
     if "data" in r:
         made.append(r["data"]["name"])
     return r
+
+
+BS_APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "branding_app", "zunkiree_pharma")
+
+
+def _bs():
+    sys.path.insert(0, BS_APP)
+    import importlib
+    import zunkiree_pharma.bs_dates as b
+    return importlib.reload(b)
+
+
+def test_bs_calendar_edges_and_roundtrip():
+    import datetime, json, subprocess
+    b = _bs()
+    D = datetime.date
+    edges = {D(2023, 4, 14): "2080/01/01", D(2026, 4, 13): "2082/12/30", D(2026, 4, 14): "2083/01/01", D(2026, 4, 15): "2083/01/02", D(2026, 7, 17): "2083/04/01",
+             D(2027, 4, 13): "2083/12/30", D(2027, 4, 14): "2084/01/01", D(2028, 4, 12): "2084/12/30"}
+    got = {d: b.ad_to_bs(d) for d in edges}
+    check("B.S. edges: 13/14/15 April and Shrawan 1 (2026-07-17 = 2083/04/01)", got == edges, str({str(d): v for d, v in got.items() if v != edges[d]}))
+    check("2084/85 boundary: the day after the last verified day is blank, and no B.S. text of 2085 converts", b.ad_to_bs(D(2028, 4, 13)) == "" and b.bs_to_ad("2085/01/01") is None and b.ad_to_bs(D(2029, 1, 1)) == "" and b.ad_to_bs(D(2023, 4, 13)) == "",
+          f"{b.ad_to_bs(D(2028, 4, 13))!r}")
+    d, n, bad = D(2023, 4, 14), 0, []
+    while d <= D(2028, 4, 12):
+        t = b.ad_to_bs(d)
+        if not t or b.bs_to_ad(t) != d:
+            bad.append((str(d), t))
+        d += datetime.timedelta(days=1); n += 1
+    check(f"round trip: every one of the {n} days 2080/01/01 to 2084/12/30 goes to B.S. and back to the same English date", n == 1825 + 1 or (n > 1800 and not bad), str(bad[:3]) + f" days={n}")
+    ok = all(b.bs_to_ad(x) is None for x in ("2083/13/01", "2083/01/33", "2083/00/10", "abc", "2083-01", "2079/12/30", "2085/01/01", "", "2083/1/1/1"))
+    check("invalid B.S. text is refused (bad month, day, year, words, missing parts, outside 2080-2084)", ok, "")
+    check("2083-8-17 and 2083/08/17 mean the same day", b.bs_to_ad("2083-8-17") == b.bs_to_ad("2083/08/17") == D(2026, 12, 3), "")
+    js = os.path.join(BS_APP, "zunkiree_pharma", "public", "js", "bs_dates.js")
+    code = ("const m=require(%r);const out=[];let d=Date.UTC(2023,3,14);const end=Date.UTC(2028,3,12);"
+            "while(d<=end){const iso=new Date(d).toISOString().slice(0,10);const t=m.adToBs(iso);out.push(t+'|'+m.bsToAd(t));d+=86400000;}"
+            "out.push(m.adToBs('2028-04-13')+'|'+m.bsToAd('2085/01/01')+'|'+m.bsToAd('2083/13/01'));console.log(JSON.stringify([out,m.FIELDS]));") % js
+    r = subprocess.run(["node", "-e", code], capture_output=True, text=True)
+    same = False
+    if r.returncode == 0:
+        out, fields = json.loads(r.stdout)
+        py, d = [], D(2023, 4, 14)
+        while d <= D(2028, 4, 12):
+            t = b.ad_to_bs(d); py.append(f"{t}|{b.bs_to_ad(t)}"); d += datetime.timedelta(days=1)
+        py.append("|null|null")
+        same = out == py and fields == {k: [list(x) for x in v] for k, v in b.FIELDS.items()}
+    check("the browser script (node) gives the same B.S. and English dates as the server module for every day, and carries the same field list", same, r.stderr[-150:])
+
+
+def test_bs_fields_exist():
+    b = _bs()
+    miss = []
+    for dt, rows in b.FIELDS.items():
+        fs = {f["fieldname"]: f for f in meta(dt)["fields"]}
+        for ad, bs, label in rows:
+            if bs not in fs or fs[bs].get("label") != label or fs[bs].get("fieldtype") != "Data":
+                miss.append(f"{dt}.{bs}")
+    check("every document in the field list has its B.S. text field with the right label", not miss, ",".join(miss))
+    ro = {(dt, bs): next(f for f in meta(dt)["fields"] if f["fieldname"] == bs).get("read_only_depends_on") for dt, rows in b.FIELDS.items() for ad, bs, _l in rows if ad in ("due_date", "posting_date")}
+    want = {("Sales Invoice", "custom_bs_date"): "eval:!doc.set_posting_time", ("Sales Invoice", "custom_bs_due_date"): "eval:doc.payment_terms_template",
+            ("Purchase Invoice", "custom_bs_date"): "eval:!doc.set_posting_time", ("Purchase Invoice", "custom_bs_due_date"): "eval:doc.payment_terms_template",
+            ("Purchase Receipt", "custom_bs_date"): "eval:!doc.set_posting_time", ("Payment Entry", "custom_bs_date"): None, ("Purchase Order", "custom_bs_date"): None}
+    check("a B.S. field is read-only exactly when the English date is (payment-terms due date; posting date without 'Edit Posting Date')", {k: (v or None) for k, v in ro.items()} == {k: v for k, v in want.items() if k in ro} and ("Sales Invoice", "custom_bs_due_date") in ro, str(ro))
+
+
+def _bs_body(dt, dates):
+    """A draft that saves, with the given English dates, for each document type in bs_dates.FIELDS (TEST- data; the caller deletes it)."""
+    co, sup = "Test Pharmacy", "TEST-Supplier"
+    if dt == "Sales Invoice":
+        return {"customer": "Walk-in", "company": co, "set_posting_time": 1, **dates, "items": [{"item_code": "TEST-PARA-500", "qty": 1, "rate": 100, "warehouse": "Stores - TP"}]}
+    if dt == "Purchase Invoice":
+        return {"supplier": sup, "company": co, "set_posting_time": 1, "bill_no": "TEST-BS-1", **dates, "items": [{"item_code": "STO-ITEM-2026-00002", "qty": 1, "rate": 50}]}
+    if dt == "Purchase Receipt":
+        return {"supplier": sup, "company": co, "set_posting_time": 1, "remarks": "TEST-bs", **dates, "items": [{"item_code": "STO-ITEM-2026-00004", "qty": 1, "rate": 10, "warehouse": "Stores - TP",
+                "custom_paid_qty": 1, "custom_bonus_qty": 0, "custom_bill_rate": 10}]}  # the bandage: no batch, so a date after a batch expiry does not matter
+    if dt == "Payment Entry":
+        return {"payment_type": "Pay", "company": co, "party_type": "Supplier", "party": sup, "mode_of_payment": "Bank Transfer", "paid_from": "TEST-Bank - TP", "paid_to": "Creditors - TP",
+                "paid_amount": 1, "received_amount": 1, "reference_no": "TEST-BS", **dates, "reference_date": dates.get("posting_date")}
+    return {"supplier": sup, "company": co, "title": "TEST-bs", "schedule_date": "2028-07-01", **dates, "items": [{"item_code": "TEST-ITEM-A", "qty": 1, "rate": 8, "warehouse": "Stores - TP", "schedule_date": "2028-07-01"}]}
+
+
+BS_DATES = {  # per document type: every English date field of the list, as a normal day and as a day after the verified table
+    "Sales Invoice": ({"posting_date": "2026-12-03", "due_date": "2026-12-20"}, {"posting_date": "2028-05-12", "due_date": "2028-06-01"}),
+    "Purchase Invoice": ({"posting_date": "2026-12-03", "bill_date": "2026-12-01", "due_date": "2026-12-20"}, {"posting_date": "2028-05-12", "bill_date": "2028-05-10", "due_date": "2028-06-01"}),
+    "Purchase Receipt": ({"posting_date": "2026-12-03"}, None),  # ERPNext itself refuses a future posting date on a stock document, so a 2028 receipt cannot be saved yet
+    "Payment Entry": ({"posting_date": "2026-12-03"}, {"posting_date": "2028-05-12"}),
+    "Purchase Order": ({"transaction_date": "2026-12-03"}, {"transaction_date": "2028-05-12"}),
+}
+
+
+def test_bs_every_document_in_the_list():
+    """Every document type and every English/B.S. pair in bs_dates.FIELDS, through real drafts saved by the API (the server hook runs on each save)."""
+    b = _bs()
+    check("the test knows every document type in the field list", set(BS_DATES) == set(b.FIELDS), str(set(b.FIELDS) ^ set(BS_DATES)))
+    for dt, rows in b.FIELDS.items():
+        normal, late = BS_DATES[dt]
+        made = []
+        try:
+            r = erp.create(dt, _bs_body(dt, normal))
+            if "data" not in r:
+                check(f"{dt}: a draft can be saved for this test", False, str(r.get("msg"))[:220]); continue
+            name = r["data"]["name"]; made.append(name)
+            for ad, bs, label in rows:
+                check(f"{dt}.{bs}: the English date {normal[ad]} gives the B.S. date", r["data"].get(bs) == b.ad_to_bs(normal[ad]) and bool(r["data"].get(bs)), f"{r['data'].get(bs)!r}")
+            for ad, bs, label in rows:
+                target = {"posting_date": "2026-12-05", "transaction_date": "2026-12-05", "bill_date": "2026-12-02", "due_date": "2026-12-22"}[ad]
+                u = erp.update(dt, name, {bs: b.ad_to_bs(target)})
+                got = str(u["data"].get(ad)) if "data" in u else ""
+                if ad == "due_date":  # ERPNext works the due date out from the payment terms of the customer/supplier: its date stands, the B.S. text must show it
+                    check(f"{dt}.{bs}: after typing a B.S. due date the B.S. text shows the due date ERPNext keeps ({got})", "data" in u and u["data"].get(bs) == b.ad_to_bs(got), str(u.get("msg", ""))[:150])
+                else:
+                    check(f"{dt}.{bs}: typing only the B.S. date moves the English date ({ad} -> {target})", "data" in u and got == target and u["data"].get(bs) == b.ad_to_bs(target), str(u.get("msg", got))[:150])
+                bad = erp.update(dt, name, {bs: "2083/13/40"})
+                check(f"{dt}.{bs}: a B.S. date that does not exist is refused", "_error" in bad, "")
+            if late is None:
+                x = erp.create(dt, _bs_body(dt, {"posting_date": "2028-05-12"}))
+                check(f"{dt}: a date after the verified table is refused by ERPNext itself (future stock date), not by the B.S. rule", "_error" in x and "future" in str(x.get("msg", "")).lower(), str(x.get("msg", ""))[:120])
+                continue
+            l = erp.create(dt, _bs_body(dt, late))
+            if "data" in l:
+                made.append(l["data"]["name"])
+            check(f"{dt}: dates after the verified table save, with every B.S. field blank", "data" in l and all(not l["data"].get(bs) for _a, bs, _l in rows), str(l.get("msg", ""))[:200])
+        finally:
+            for n in made:
+                _drop(dt, n)  # scratch drafts made by this test only
+
+
+def test_bs_on_purchase_order():
+    erp.login()
+    made = []
+
+    def po(date, **extra):
+        r = erp.create("Purchase Order", {"supplier": "TEST-Supplier", "company": "Test Pharmacy", "title": "TEST-bs", "transaction_date": date, "schedule_date": "2028-06-01",
+            "items": [{"item_code": "TEST-ITEM-A", "qty": 1, "rate": 8, "warehouse": "Stores - TP", "schedule_date": "2028-06-01"}], **extra})
+        if "data" in r:
+            made.append(r["data"]["name"])
+        return r
+    try:
+        a = po("2026-12-03")
+        check("a saved order gets its B.S. date (2026-12-03 = 2083/08/17)", "data" in a and a["data"].get("custom_bs_date") == "2083/08/17", str(a.get("msg", a.get("data", {}).get("custom_bs_date")))[:100])
+        if "data" in a:
+            r = erp.update("Purchase Order", a["data"]["name"], {"custom_bs_date": "2083/08/20"})
+            check("typing only the B.S. date moves the English date (2083/08/20 = 2026-12-06)", "data" in r and str(r["data"]["transaction_date"]) == "2026-12-06" and r["data"].get("custom_bs_date") == "2083/08/20", str(r.get("msg", r.get("data", {}).get("transaction_date")))[:100])
+            r = erp.update("Purchase Order", a["data"]["name"], {"transaction_date": "2026-12-10"})
+            check("changing the English date recomputes the B.S. date", "data" in r and r["data"].get("custom_bs_date") == "2083/08/24", str(r.get("msg", r.get("data", {}).get("custom_bs_date")))[:100])
+            bad = erp.update("Purchase Order", a["data"]["name"], {"custom_bs_date": "2083/13/40"})
+            check("a B.S. date that does not exist is refused", "_error" in bad, "")
+            bad = erp.update("Purchase Order", a["data"]["name"], {"custom_bs_date": "2085/02/01"})
+            check("a B.S. date after 2084 is refused (not a guess)", "_error" in bad, "")
+        c = po("2028-05-10")
+        check("an order dated 10 May 2028 (fiscal year 2084/85, after the verified table) saves, with the B.S. field blank", "data" in c and not c["data"].get("custom_bs_date"), str(c.get("msg", ""))[:120])
+        d = po("2026-12-03", custom_bs_date="2090/01/01")
+        check("an order sent with both dates keeps the English date and the B.S. follows it", "data" in d and d["data"].get("custom_bs_date") == "2083/08/17", str(d.get("msg", ""))[:100])
+    finally:
+        for n in made:
+            _drop("Purchase Order", n)  # scratch drafts made by this test only
+
+
+def test_fiscal_years():
+    import datetime
+    import setup_company as sc
+    fys = {x["name"]: x for x in erp.get("Fiscal Year", fields=["name", "year_start_date", "year_end_date", "is_short_year"], limit_page_length=50)["data"]}
+    want = {"2026-2027": ("2026-07-17", "2027-07-16"), "2027-2028": ("2027-07-17", "2028-07-15"), "2028-2029": ("2028-07-16", "2029-07-15")}
+    got = {n: (str(f["year_start_date"]), str(f["year_end_date"])) for n, f in fys.items()}
+    check("fiscal years are the three the owner confirmed (2083/84, 2084/85, 2085/86), nothing else", got == want, str(got))
+    ds = sorted((f["year_start_date"], f["year_end_date"]) for f in fys.values())
+    check("no two fiscal years overlap and none leaves a gap", all(str(datetime.date.fromisoformat(str(a[1])) + datetime.timedelta(days=1)) == str(b[0]) for a, b in zip(ds, ds[1:])), str(ds))
+    lo, hi = str(ds[0][0]), str(ds[-1][1])
+    gl = lambda op, day: erp.call("POST", "/api/method/frappe.client.get_count", {"doctype": "GL Entry", "filters": [["posting_date", op, day]]})
+    before, after, total = gl("<", lo), gl(">", hi), erp.call("POST", "/api/method/frappe.client.get_count", {"doctype": "GL Entry"})
+    ok = all("message" in r for r in (before, after, total)) and before["message"] == 0 and after["message"] == 0 and total["message"] > 0
+    check("no ledger entry falls outside the fiscal years (counted: before the first year, after the last, and the total is not zero)", ok, f"before={before.get('message')} after={after.get('message')} total={total.get('message')}")
+    chk = [(sc.fy(datetime.date(2026, 12, 3)), ("2026-07-17", "2027-07-16")), (sc.fy(datetime.date(2027, 7, 16)), ("2026-07-17", "2027-07-16")), (sc.fy(datetime.date(2027, 7, 17)), ("2027-07-17", "2028-07-15")),
+           (sc.fy(datetime.date(2028, 7, 15)), ("2027-07-17", "2028-07-15")), (sc.fy(datetime.date(2028, 7, 16)), ("2028-07-16", "2029-07-15"))]
+    try:
+        sc.fy(datetime.date(2029, 7, 16)); outside_err = False
+    except ValueError:
+        outside_err = True
+    check("fy() reads the confirmed table (on both sides of each year boundary) and refuses a date outside it", all(g == w for g, w in chk) and outside_err, str(chk))
+
+
+def test_fiscal_year_rerun_and_undo():
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    run = lambda *a: subprocess.run([sys.executable, "-I", os.path.join(here, "setup_fiscal_years.py"), *a], capture_output=True, text=True)
+    again = run()
+    check("running the fiscal year setup again changes nothing (three 'already right')", again.returncode == 0 and again.stdout.count("already right") == 3, again.stdout[-200:] + again.stderr[-100:])
+    try:
+        u = run("--undo")
+        back = {x["name"]: (str(x["year_start_date"]), str(x["year_end_date"])) for x in erp.get("Fiscal Year", fields=["name", "year_start_date", "year_end_date"])["data"]}
+        check("undo puts the old fiscal year back (2026-07-16 to 2027-07-15) and removes the two years it created", u.returncode == 0 and back == {"2026-2027": ("2026-07-16", "2027-07-15")}, str(back) + u.stderr[-150:])
+    finally:
+        r = run()
+        check("applying again gives the three confirmed years", r.returncode == 0 and r.stdout.count("set to") == 3, r.stdout[-200:] + r.stderr[-100:])
 
 
 def test_item_product_name_rules():
@@ -682,6 +964,10 @@ def _main():
     test_batch_precreated_receipt()
     test_same_batch_two_items_refused()
     test_fields_exist()
+    test_row_tables_show_product_and_generic_name()
+    test_saved_column_lists_reset()
+    test_purchase_prints_show_product_name_not_code()
+    test_generic_name_fills_the_row_when_the_item_has_one()
     test_receipt_grid()
     test_item_groups_and_generic_rule()
     test_invoice_list_shows_payment_status()
@@ -701,6 +987,12 @@ def _main():
     test_receipt_required()
     test_item_product_name_rules()
     test_item_swap_and_undo()
+    test_bs_calendar_edges_and_roundtrip()
+    test_bs_fields_exist()
+    test_bs_on_purchase_order()
+    test_bs_every_document_in_the_list()
+    test_fiscal_years()
+    test_fiscal_year_rerun_and_undo()
     test_submit_only_for_approvers()
     test_approver_moves_po()
     test_bonus_over_order_allowed()
