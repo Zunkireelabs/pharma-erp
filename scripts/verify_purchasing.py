@@ -99,6 +99,64 @@ def test_generic_name_fills_the_row_when_the_item_has_one():
             _drop("Purchase Order", n)  # scratch drafts made by this test only
 
 
+def _saved_gridview(parent):
+    r = erp.call("GET", "/api/method/frappe.model.utils.user_settings.get", params={"doctype": parent})
+    import json as _j
+    return (_j.loads(r["message"]) if r.get("message") else {}).get("GridView") or {}
+
+
+def test_saved_column_lists_reset():
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    run = lambda *a: subprocess.run([sys.executable, "-I", os.path.join(here, "reset_row_columns.py"), *a], capture_output=True, text=True)
+    erp.login()
+    rows = ("Purchase Order Item", "Purchase Receipt Item", "Purchase Invoice Item", "Sales Invoice Item")
+    parents = {"Purchase Order Item": "Purchase Order", "Purchase Receipt Item": "Purchase Receipt", "Purchase Invoice Item": "Purchase Invoice", "Sales Invoice Item": "Sales Invoice"}
+    left = [rd for rd in rows if rd in _saved_gridview(parents[rd])]
+    check("the Administrator has no saved personal column list for the four item tables (so the new Generic Name column shows)", not left, f"still saved: {left}")
+    d = run()
+    check("the reset script's dry run finds nothing left to reset", d.returncode == 0 and "0 saved column lists" in d.stdout, (d.stdout + d.stderr)[-200:])
+    other = erp.call("GET", "/api/method/frappe.model.utils.user_settings.get", params={"doctype": "Purchase Receipt"}).get("message") or ""
+    check("the other saved settings of Purchase Receipt (its list filters) were not touched", '"List"' in other and "per_billed" in other, other[:120])
+    u = run("--undo")
+    back = [rd for rd in rows if rd in _saved_gridview(parents[rd])]
+    try:
+        check("undo puts the saved column lists back exactly as they were", u.returncode == 0 and "Purchase Receipt Item" in back, (u.stdout + u.stderr)[-200:] + str(back))
+    finally:
+        a = run("--apply")
+        check("applying the reset again removes them", a.returncode == 0 and not [rd for rd in rows if rd in _saved_gridview(parents[rd])], (a.stdout + a.stderr)[-200:])
+
+
+def _print_text(dt, name):
+    import re
+    r = erp.call("GET", "/api/method/frappe.www.printview.get_html_and_style", params={"doc": dt, "name": name})
+    h = (r.get("message") or {}).get("html", "")
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<style.*?</style>", " ", h, flags=re.S))).strip()
+
+
+def test_purchase_prints_show_product_name_not_code():
+    erp.login()
+    for dt, name in (("Purchase Order", "PUR-ORD-2026-00001"), ("Purchase Invoice", "ACC-PINV-2026-00001")):
+        d = erp.doc(dt, name)["data"]
+        t = _print_text(dt, name)
+        row = d["items"][0]
+        ok = ("Item Code" not in t and row["item_code"] not in t and "Product Name" in t and row["item_name"] in t and "Quantity" in t and "Rate" in t and "Amount" in t
+              and f"{d['grand_total']:,.2f}" in t)
+        check(f"the standard {dt} print has no Item Code heading or code, shows Product Name, Quantity, Rate, Amount and the grand total", ok, t[:240])
+    made = []
+    try:
+        r = erp.create("Purchase Order", {"supplier": "TEST-Supplier", "company": "Test Pharmacy", "title": "TEST-print", "schedule_date": "2026-12-20",
+            "items": [{"item_code": "TEST-Crocin Advance 500 - GSK", "qty": 2, "rate": 8, "warehouse": "Stores - TP", "schedule_date": "2026-12-20"}]})
+        if "data" in r:
+            made.append(r["data"]["name"])
+        t = _print_text("Purchase Order", r["data"]["name"]) if "data" in r else ""
+        i = t.find("TEST-Crocin Advance 500 - GSK")
+        check("a purchase order print shows the Generic Name after the Product Name when the item has one", "data" in r and i >= 0 and t.find("Tab Paracetamol 500 mg", i) > i, t[:260])
+    finally:
+        for n in made:
+            _drop("Purchase Order", n)  # scratch draft made by this test only
+
+
 def test_receipt_grid():
     cols = [f["fieldname"] for f in meta("Purchase Receipt Item")["fields"] if f.get("in_list_view")]
     want = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]
@@ -907,6 +965,8 @@ def _main():
     test_same_batch_two_items_refused()
     test_fields_exist()
     test_row_tables_show_product_and_generic_name()
+    test_saved_column_lists_reset()
+    test_purchase_prints_show_product_name_not_code()
     test_generic_name_fills_the_row_when_the_item_has_one()
     test_receipt_grid()
     test_item_groups_and_generic_rule()

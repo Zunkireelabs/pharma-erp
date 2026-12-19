@@ -759,6 +759,22 @@
   [
    "Dock",
    "p7n0ckjkhs"
+  ],
+  [
+   "Print Format",
+   "Zunkiree Purchase Order"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order-main-default_print_format"
+  ],
+  [
+   "Print Format",
+   "Zunkiree Purchase Invoice"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice-main-default_print_format"
   ]
  ],
  "restore": [
