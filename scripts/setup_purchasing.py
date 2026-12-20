@@ -203,8 +203,9 @@ function recalc_row(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, 'received_qty', qty + flt(r.rejected_qty));
   }
   const spread = flt(paid * bill / qty, 4);
-  // price list rate, margin and discount are reset too, or ERPNext would put the PO's price (e.g. 8) back
+  // price list rate, margin and both discounts are reset too, or ERPNext would put the PO's price (e.g. 8) back
   frappe.model.set_value(cdt, cdn, 'discount_percentage', 0);
+  frappe.model.set_value(cdt, cdn, 'discount_amount', 0);  // a PO price below the price list comes over as a discount amount (8 - 6 = 2): left alone, ERPNext takes 2 off the bill rate again
   frappe.model.set_value(cdt, cdn, 'margin_type', '');
   frappe.model.set_value(cdt, cdn, 'margin_rate_or_amount', 0);
   frappe.model.set_value(cdt, cdn, 'price_list_rate', spread);
@@ -250,7 +251,22 @@ async function make_batch(frm, cdt, cdn) {
 ROW_EVENTS.custom_batch_code = (frm, cdt, cdn) => make_batch(frm, cdt, cdn);
 ROW_EVENTS.custom_expiry_date = (frm, cdt, cdn) => make_batch(frm, cdt, cdn);
 ROW_EVENTS.item_code = (frm, cdt, cdn) => make_batch(frm, cdt, cdn);
+// Rows made from a Purchase Order: fill Purchase qty and Rate from the PO once per row, only while the receipt is still unsaved.
+// A saved, reopened or refreshed receipt never gets the PO numbers back (is_new() is false; the row list is remembered per form).
+function po_prefill(frm) {
+  if (!frm.is_new()) { return; }
+  frm.__zk_po_done = frm.__zk_po_done || {};
+  (frm.doc.items || []).forEach(r => {
+    if (frm.__zk_po_done[r.name]) { return; }
+    frm.__zk_po_done[r.name] = 1;
+    const v = zkPoPrefill(r);
+    if (!v) { return; }
+    if (v.custom_bill_rate !== undefined) { frappe.model.set_value(r.doctype, r.name, 'custom_bill_rate', v.custom_bill_rate); }
+    if (v.custom_paid_qty !== undefined) { frappe.model.set_value(r.doctype, r.name, 'custom_paid_qty', v.custom_paid_qty); }
+  });
+}
 frappe.ui.form.on('Purchase Receipt', {
+  refresh: po_prefill,
   validate(frm) {
     (frm.doc.items || []).forEach(r => {
       if (r.item_code && flt(r.custom_paid_qty) <= 0) {

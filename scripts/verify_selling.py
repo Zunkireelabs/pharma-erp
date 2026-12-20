@@ -2707,7 +2707,7 @@ def test_session_permissions_undo_and_redo():
     check("undo (permission reset) takes the counter rights away from Sales User again; applying again gives them back", back and again, f"back {back} again {again}")
 
 
-RECEIPT_COLS = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount", "warehouse"]  # the user's own list, 2026-12-04 (MRP and Unit moved to the row pop-up)
+RECEIPT_COLS = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "uom", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "amount", "warehouse"]  # the user's own list, 2026-12-04 (MRP and Unit moved to the row pop-up)
 
 
 def _list_cols(dt):
@@ -2720,11 +2720,11 @@ def test_mrp_column_on_receipt_after_the_rate():
     cols, f = _list_cols("Purchase Receipt Item")
     ok = (cols == RECEIPT_COLS and len(cols) == 10 and f["custom_bill_rate"].get("label") == "Rate" and f["warehouse"].get("label") == "Warehouse" and f["custom_bonus_qty"].get("label") == "Bonus qty"
           and f["custom_mrp_strip"].get("label") == "MRP per unit bought" and not f["custom_mrp_strip"].get("read_only") and not f["custom_mrp_strip"].get("hidden") and not f["uom"].get("hidden") and not f["custom_shelf_no"].get("hidden"))
-    check("receipt table: 10 columns (Product Name, Generic Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount, Warehouse); MRP per unit bought (still editable) and Shelf no. are in the row pop-up, not hidden", ok, str(cols))
+    check("receipt table: 10 columns (Product Name, Generic Name, Batch no., Expiry date, Unit, Purchase qty, Bonus qty, Rate, Amount, Warehouse); MRP per unit bought (still editable) and Shelf no. are in the row pop-up, not hidden", ok, str(cols))
 
 
-INVOICE_COLS = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "uom", "amount"]
-ORDER_COLS = ["item_code", "custom_generic_name", "qty", "uom", "rate", "amount", "manufacturer"]
+INVOICE_COLS = ["item_code", "custom_generic_name", "custom_batch_code", "custom_expiry_date", "uom", "custom_paid_qty", "custom_bonus_qty", "custom_bill_rate", "amount"]
+ORDER_COLS = ["item_code", "custom_generic_name", "uom", "qty", "rate", "amount", "manufacturer"]
 
 
 def test_mrp_column_on_invoice_read_only_and_not_on_order():
@@ -2733,7 +2733,53 @@ def test_mrp_column_on_invoice_read_only_and_not_on_order():
     pcols, _ = _list_cols("Purchase Order Item")
     ok = (cols == INVOICE_COLS and f["custom_mrp_strip"].get("read_only") == 1 and not f["custom_mrp_strip"].get("hidden") and "custom_mrp_strip" not in pcols
           and sorted(pcols) == sorted(ORDER_COLS))
-    check("invoice table: 9 columns (Product Name, Generic Name, Batch no., Expiry date, Purchase qty, Bonus qty, Rate, Unit, Amount); the MRP is a read-only field in the row pop-up, not a column; the order table has 7 columns plus none of MRP, Required By, Target Warehouse", ok, f"{cols} / order {pcols}")
+    check("invoice table: 9 columns (Product Name, Generic Name, Batch no., Expiry date, Unit, Purchase qty, Bonus qty, Rate, Amount); the MRP is a read-only field in the row pop-up, not a column; the order table has 7 columns plus none of MRP, Required By, Target Warehouse", ok, f"{cols} / order {pcols}")
+
+
+UNIT_FIRST = [("Purchase Order Item", "qty"), ("Purchase Receipt Item", "custom_paid_qty"), ("Purchase Invoice Item", "custom_paid_qty"),
+              ("Sales Invoice Item", "qty"), ("Delivery Note Item", "qty")]  # the Unit column comes before the first quantity column
+UNIT_UNTOUCHED = ["Sales Order Item", "Quotation Item", "POS Invoice Item"]  # no Unit column today, not part of the change
+
+
+def test_unit_before_qty_in_every_item_table():
+    erp.login()
+    out, ok = {}, True
+    for dt, first_qty in UNIT_FIRST:
+        cols, f = _list_cols(dt)
+        good = "uom" in cols and first_qty in cols and cols.index("uom") == cols.index(first_qty) - 1 and f["uom"].get("label") == "Unit"
+        out[dt] = (good, cols)
+        ok = ok and good
+    left = {dt: erp.doc("Property Setter", f"{dt}-main-field_order").get("data") is not None for dt in UNIT_UNTOUCHED}
+    check("Unit column sits right before the quantity column (header 'Unit') on order, receipt, invoice, sales invoice and delivery note; sales order, quotation and POS items are left alone",
+          ok and not any(left.values()), str({k: v[0] for k, v in out.items()}) + str(left) + " " + str([v[1] for v in out.values() if not v[0]]))
+
+
+def test_unit_before_qty_undo_and_redo():
+    import tempfile, setup_units
+    erp.login()
+    names = lambda dt: sorted(f["fieldname"] for f in next(d for d in erp.call("GET", "/api/method/frappe.desk.form.load.getdoctype", params={"doctype": dt})["docs"] if d["name"] == dt)["fields"])
+    before = {dt: names(dt) for dt, _ in UNIT_FIRST}
+    m = ss._load()
+    mine = [e for e in m["created"] if e[0] == "Property Setter" and e[1] in [f"{dt}-main-field_order" for dt, _ in UNIT_FIRST]]
+    tmp = os.path.join(tempfile.mkdtemp(), "m.json")
+    json.dump({"created": mine, "restore": []}, open(tmp, "w"))
+    try:
+        subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "undo_selling.py")], check=True, capture_output=True, env={**os.environ, "SELLING_MANIFEST": tmp})
+        undone = {dt: _list_cols(dt)[0] for dt, _ in UNIT_FIRST}
+        back = len(mine) == len(UNIT_FIRST) and all(c.index("uom") > c.index(q) for (dt, q), c in zip(UNIT_FIRST, undone.values()))
+        same_fields = {dt: names(dt) for dt, _ in UNIT_FIRST} == before
+    finally:
+        for _ in range(4):
+            try:
+                setup_units.setup_unit_before_qty()
+                setup_units.setup_unit_before_qty()  # a second run changes nothing
+                break
+            except Exception as e:
+                print("re-apply failed, retrying:", repr(e)[:80]); time.sleep(6)
+    again = {dt: _list_cols(dt)[0] for dt, _ in UNIT_FIRST}
+    redo = all(c.index("uom") == c.index(q) - 1 for (dt, q), c in zip(UNIT_FIRST, again.values()))
+    check("undo puts the old column order back (Unit after the quantity), no field is lost in the row pop-up; applying again, twice in a row, gives Unit-first again and the same fields",
+          back and same_fields and redo and {dt: names(dt) for dt, _ in UNIT_FIRST} == before, f"mine={len(mine)} back={back} fields={same_fields} redo={redo}")
 
 
 def test_unit_and_qty_headers():
@@ -2940,7 +2986,7 @@ def _main():
               test_unit_liquid_units_exist_and_whole, test_unit_liquid_item_receives_in_carton_sells_a_bottle,
               test_unit_undo_and_redo, test_report_counter_staff_not_on_the_pos_profile,
               test_sales_user_may_open_and_close_the_counter, test_session_permissions_undo_and_redo,
-              test_mrp_column_on_receipt_after_the_rate, test_mrp_column_on_invoice_read_only_and_not_on_order, test_unit_and_qty_headers, test_mrp_typed_on_receipt_reaches_invoice_price_unchanged,
+              test_mrp_column_on_receipt_after_the_rate, test_mrp_column_on_invoice_read_only_and_not_on_order, test_unit_and_qty_headers, test_unit_before_qty_in_every_item_table, test_unit_before_qty_undo_and_redo, test_mrp_typed_on_receipt_reaches_invoice_price_unchanged,
               test_mrp_columns_undo_and_redo, test_pos_patch_controls_have_fieldnames, test_product_name_not_item_code_shown, test_bill_particular_product_name_and_generic, test_bs_on_sales_invoice_and_pos, test_no_secret_values_in_files]:
         run(t)
     print(f"\n{sum(RESULTS)}/{len(RESULTS)} passed")

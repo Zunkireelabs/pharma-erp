@@ -131,6 +131,27 @@ def setup_grids_and_labels() -> None:
     _restore_field("Custom Field", "Item-custom_pieces_per_strip", "hidden", 1)
 
 
+UNIT_FIRST = {"Purchase Order Item": "qty", "Purchase Receipt Item": "custom_paid_qty", "Purchase Invoice Item": "custom_paid_qty",
+              "Sales Invoice Item": "qty", "Delivery Note Item": "qty"}  # the Unit goes right before the first quantity field (owner, 2026-12-20)
+
+
+def setup_unit_before_qty() -> None:
+    """The Unit column comes before the quantity column in the item tables. A grid follows the doctype's field order, so 'uom' is moved to sit right before the
+    quantity field with a Property Setter 'field_order' (what Customize Form saves when a field is dragged). Re-runnable: changes nothing when already in place.
+    Run it LAST: the field order is read from the doctype as it is now, so a field added after this run lands at the end of the table's pop-up.
+    Sales Invoice gets the Unit as a column (it had none); Delivery Note's 'UOM' header becomes 'Unit'. Sales Order, Quotation and POS items are not touched."""
+    ss.ensure_property("Sales Invoice Item", "uom", "in_list_view", 1, "Check")
+    for dt in ("Sales Invoice Item", "Delivery Note Item"):
+        ss.ensure_property(dt, "uom", "label", "Unit")
+    for dt, first_qty in UNIT_FIRST.items():
+        m = erp.call("GET", "/api/method/frappe.desk.form.load.getdoctype", params={"doctype": dt})
+        order = [x["fieldname"] for x in next(d for d in m["docs"] if d["name"] == dt)["fields"]]
+        if order.index("uom") != order.index(first_qty) - 1:
+            order.remove("uom")
+            order.insert(order.index(first_qty), "uom")
+            ss.ensure_property(dt, "", "field_order", json.dumps(order))
+
+
 def setup_unit_boxes() -> None:
     """Two optional whole-number boxes on the Details tab, next to the unit. New fields (the old 'Pieces per strip' is 1.0 on every item and stays hidden)."""
     ss.ensure_custom_field("Item", "custom_pcs_per_strip", fieldtype="Int", label="Pcs per Strip", insert_after="stock_uom",
@@ -278,6 +299,7 @@ def apply() -> None:
     setup_purchase_checks()
     setup_counter_staff_report()
     default_sale_units()
+    setup_unit_before_qty()  # last: after every step that sets grid columns
 
 
 if __name__ == "__main__":
