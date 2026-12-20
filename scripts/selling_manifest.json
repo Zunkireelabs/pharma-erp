@@ -775,6 +775,78 @@
   [
    "Property Setter",
    "Purchase Invoice-main-default_print_format"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-uom-in_list_view"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-uom-label"
+  ],
+  [
+   "Property Setter",
+   "Delivery Note Item-uom-label"
+  ],
+  [
+   "Property Setter",
+   "Purchase Order Item-main-field_order"
+  ],
+  [
+   "Property Setter",
+   "Purchase Receipt Item-main-field_order"
+  ],
+  [
+   "Property Setter",
+   "Purchase Invoice Item-main-field_order"
+  ],
+  [
+   "Property Setter",
+   "Sales Invoice Item-main-field_order"
+  ],
+  [
+   "Property Setter",
+   "Delivery Note Item-main-field_order"
+  ],
+  [
+   "File",
+   "d8759e3324"
+  ],
+  [
+   "Dock",
+   "lb71os8lh4"
+  ],
+  [
+   "File",
+   "eaaaf6e2be"
+  ],
+  [
+   "File",
+   "c5e581eb4e"
+  ],
+  [
+   "Dock",
+   "auggt9vhhb"
+  ],
+  [
+   "Item Price",
+   "q7kon9bnq8"
+  ],
+  [
+   "Item Price",
+   "q7n7pd0cn6"
+  ],
+  [
+   "File",
+   "f0dc7c488b"
+  ],
+  [
+   "File",
+   "104ffaaed6"
+  ],
+  [
+   "Dock",
+   "17651a8r9t"
   ]
  ],
  "restore": [
