@@ -13,6 +13,7 @@ UNIT_JS = os.path.join(HERE, "unit_rules.js")
 scr.SES = "pharma-po-prefill"
 RESULTS = []
 MAKER = "TEST-Maker A"  # an explicit maker: a PO line that took the item's default TEST-Maker would block the swap-undo test of verify_purchasing
+BOX_BATCH = "PFX1"
 MK = "erpnext.buying.doctype.purchase_order.purchase_order.make_purchase_receipt"
 
 
@@ -131,7 +132,7 @@ def main():
     vp._mfr(MAKER)
     test_invoice_carries_the_numbers()
     tag = "TEST-po-prefill"
-    saved_receipts = []
+    saved_receipts, extra_pos = [], []
     po_a = _po(tag, [{"item_code": "TEST-ITEM-A", "qty": 10, "rate": 8, "warehouse": "Stores - TP", "schedule_date": "2026-12-20", "manufacturer": MAKER}])
     po_box = _po(tag + "-box", [{"item_code": "TEST-UNIT-MED", "uom": "Box", "qty": 3, "rate": 900, "warehouse": "Stores - TP", "schedule_date": "2026-12-20", "manufacturer": MAKER}])
     try:
@@ -194,9 +195,105 @@ def main():
         check("Purchase qty 0 is still refused on save", still_new is True, str(still_new))
         r = rows()
         check("and the PO numbers are not put back after the user cleared the qty", bool(r) and r[0]["paid"] in (0, None), str(r))
+
+        # 8 "Get Items From > Purchase Order" on an unsaved receipt (the same map step the button runs), then a second PO, then an edit that must survive both
+        po_c = _po(tag + "-get", [{"item_code": "TEST-ITEM-A", "qty": 5, "rate": 6, "warehouse": "Stores - TP", "schedule_date": "2026-12-20", "manufacturer": MAKER}])
+        extra_pos.append(po_c)
+        scr.ab("open", "http://127.0.0.1:8080/desk/purchase-receipt/new")
+        scr.ab("wait", "--load", "networkidle")
+        scr.ab("wait", "3000")
+        scr.ab("eval", 'frappe.model.set_value("Purchase Receipt", cur_frm.doc.name, "supplier", "TEST-Supplier")')
+        scr.ab("wait", "2500")
+        scr.ab("eval", f'erpnext.utils.map_current_doc({{method: "{MK}", source_name: "{po_a}", target: cur_frm}})')
+        scr.ab("wait", "4500")
+        r = rows()
+        check("Get Items From > Purchase Order on an unsaved receipt: the row is pre-filled (Purchase qty 10, Rate 8, Amount 80)",
+              len(r) == 1 and first(r, "paid", "bill", "bonus", "qty", "rate", "amount") == (10, 8, 0, 10, 8, 80), str(r))
+        n = r[0]["n"] if r else ""
+        scr.ab("eval", f'(()=>{{const c="Purchase Receipt Item";frappe.model.set_value(c,"{n}","custom_paid_qty",4);frappe.model.set_value(c,"{n}","custom_bill_rate",7);}})()')
+        scr.ab("wait", "1500")
+        scr.ab("eval", f'erpnext.utils.map_current_doc({{method: "{MK}", source_name: "{po_c}", target: cur_frm}})')
+        scr.ab("wait", "4500")
+        r = rows()
+        a = next((x for x in r if x["qty"] == 4), None)
+        b = next((x for x in r if x["amount"] == 30), None)
+        check("a second Get Items From (another PO): the first row keeps the typed 4 x 7 = 28 and the new row is pre-filled (5 x 6 = 30)",
+              len(r) == 2 and a is not None and (a["paid"], a["bill"], a["amount"]) == (4, 7, 28) and b is not None and (b["paid"], b["bill"]) == (5, 6), str(r))
+        scr.ab("eval", "cur_frm.refresh()")
+        scr.ab("wait", "1500")
+        r2 = rows()
+        check("and a refresh puts nothing back", [(x["paid"], x["bill"], x["qty"], x["amount"]) for x in r2] == [(x["paid"], x["bill"], x["qty"], x["amount"]) for x in r], str(r2))
+
+        # 9 a saved Medicine receipt in Box: qty, rate and amount after save and after reopening
+        _open_from_po(po_box)
+        r = rows()
+        n = r[0]["n"] if r else ""
+        scr.ab("eval", f'(()=>{{const c="Purchase Receipt Item";frappe.model.set_value(c,"{n}","custom_expiry_date","2028-12-31");frappe.model.set_value(c,"{n}","custom_mrp_strip",1000);'
+                       f'frappe.model.set_value(c,"{n}","custom_batch_code","{BOX_BATCH}");cur_frm.doc.remarks="{tag}";}})()')
+        scr.ab("wait", "3500")
+        scr.ab("eval", "cur_frm.save()")
+        scr.ab("wait", "4500")
+        name = val("cur_frm.doc.name")
+        saved = isinstance(name, str) and not name.startswith("new-")
+        check("a Medicine receipt in Box (expiry, MRP, batch typed) saves", saved, str(name))
+        if saved:
+            saved_receipts.append(name)
+        r = rows()
+        want = ("Box", 3, 900, 3, 900, 2700)
+        check("after save: Unit Box, Purchase qty 3, Rate 900, Qty 3, Amount 2700 (the unit and the PO numbers stay)",
+              bool(r) and first(r, "uom", "paid", "bill", "qty", "rate", "amount") == want, str(r))
+        if saved:
+            scr.ab("open", f"http://127.0.0.1:8080/desk/purchase-receipt/{name}")
+            scr.ab("wait", "--load", "networkidle")
+            scr.ab("wait", "3000")
+            scr.ab("eval", "cur_frm.refresh()")
+            scr.ab("wait", "1500")
+            r = rows()
+            check("reopened and refreshed: still Box, 3 x 900 = 2700", bool(r) and first(r, "uom", "paid", "bill", "qty", "rate", "amount") == want, str(r))
+            db = erp.doc("Purchase Receipt", name)["data"]["items"][0]
+            check("saved row in the database: Box, paid 3, bonus 0, bill rate 900, qty 3, rate 900, amount 2700, stock qty 300 (3 Boxes x 100 Pcs)",
+                  (db.get("uom"), db.get("custom_paid_qty"), db.get("custom_bonus_qty"), db.get("custom_bill_rate"), db.get("qty"), db.get("rate"), db.get("amount"), db.get("stock_qty")) == ("Box", 3, 0, 900, 3, 900, 2700, 300),
+                  str((db.get("uom"), db.get("custom_paid_qty"), db.get("custom_bill_rate"), db.get("qty"), db.get("rate"), db.get("amount"), db.get("stock_qty"))))
+
+        # 10 PO rate below the buying price list (6 against 8): ERPNext puts the difference on the row as discount_amount 2; the receipt must still show 6, not 6 - 2
+        fx2 = "TEST-po-prefill-fixed2"
+        keep = not erp.get("Purchase Receipt", fields=["name"], filters=[["remarks", "=", fx2], ["docstatus", "=", 1]])["data"]  # the first run keeps its receipt for the invoice check
+        po_d = _po(tag + "-below", [{"item_code": "TEST-ITEM-A", "qty": 5, "rate": 6, "warehouse": "Stores - TP", "schedule_date": "2026-12-20", "manufacturer": MAKER}])
+        if not keep:
+            extra_pos.append(po_d)
+        _open_from_po(po_d)
+        r = rows()
+        check("PO rate 6 below the price list 8: receipt row Purchase qty 5, Rate 6, Qty 5, Rate 6, Amount 30 (not 6 - 2 = 4)",
+              first(r, "paid", "bill", "qty", "rate", "amount") == (5, 6, 5, 6, 30), str(r))
+        n = r[0]["n"] if r else ""
+        scr.ab("eval", f'(()=>{{const c="Purchase Receipt Item";frappe.model.set_value(c,"{n}","custom_paid_qty",4);frappe.model.set_value(c,"{n}","custom_bill_rate",7);}})()')
+        scr.ab("wait", "1500")
+        r = rows()
+        check("then edited to Purchase qty 4 and Rate 7: Qty 4, Rate 7, Amount 28", first(r, "paid", "bill", "qty", "rate", "amount") == (4, 7, 4, 7, 28), str(r))
+        scr.ab("eval", f'(()=>{{const c="Purchase Receipt Item";frappe.model.set_value(c,"{n}","custom_paid_qty",5);frappe.model.set_value(c,"{n}","custom_bill_rate",6);'
+                       f'cur_frm.doc.remarks="{fx2 if keep else tag}";}})()')
+        scr.ab("wait", "1500")
+        scr.ab("eval", "cur_frm.save()")
+        scr.ab("wait", "4500")
+        name = val("cur_frm.doc.name")
+        saved = isinstance(name, str) and not name.startswith("new-")
+        if saved and not keep:
+            saved_receipts.append(name)
+        db = erp.doc("Purchase Receipt", name)["data"]["items"][0] if saved else {}
+        check("saved: paid 5, bill rate 6, Qty 5, Rate 6, Amount 30, no discount amount left on the row",
+              (db.get("custom_paid_qty"), db.get("custom_bill_rate"), db.get("qty"), db.get("rate"), db.get("amount"), db.get("discount_amount")) == (5, 6, 5, 6, 30, 0),
+              str((db.get("custom_paid_qty"), db.get("custom_bill_rate"), db.get("qty"), db.get("rate"), db.get("amount"), db.get("discount_amount"))))
+        if saved and keep:
+            assert "_error" not in erp.submit("Purchase Receipt", name)
+        rec2 = erp.get("Purchase Receipt", fields=["name"], filters=[["remarks", "=", fx2], ["docstatus", "=", 1]])["data"]
+        inv = erp.call("POST", "/api/method/erpnext.stock.doctype.purchase_receipt.purchase_receipt.make_purchase_invoice", {"source_name": rec2[0]["name"]}).get("message", {}) if rec2 else {}
+        it = (inv.get("items") or [{}])[0]
+        check("Purchase Invoice made from that receipt carries Purchase qty 5, bill rate 6, Qty 5, Rate 6, Amount 30",
+              (it.get("custom_paid_qty"), it.get("custom_bill_rate"), it.get("qty"), it.get("rate"), it.get("amount")) == (5, 6, 5, 6, 30), str(it)[:200])
     finally:
         scr.ab("close")
-        _scrap(saved_receipts, [po_a, po_box])
+        _scrap(saved_receipts, [po_a, po_box] + extra_pos)
+        erp.call("DELETE", "/api/resource/Batch/" + urllib.parse.quote("TEST-UNIT-MED-" + BOX_BATCH))  # made by the row's batch code; goes with the deleted draft
     print(f"{sum(RESULTS)}/{len(RESULTS)} passed")
     sys.exit(0 if all(RESULTS) else 1)
 

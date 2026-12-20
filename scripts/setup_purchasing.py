@@ -203,8 +203,9 @@ function recalc_row(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, 'received_qty', qty + flt(r.rejected_qty));
   }
   const spread = flt(paid * bill / qty, 4);
-  // price list rate, margin and discount are reset too, or ERPNext would put the PO's price (e.g. 8) back
+  // price list rate, margin and both discounts are reset too, or ERPNext would put the PO's price (e.g. 8) back
   frappe.model.set_value(cdt, cdn, 'discount_percentage', 0);
+  frappe.model.set_value(cdt, cdn, 'discount_amount', 0);  // a PO price below the price list comes over as a discount amount (8 - 6 = 2): left alone, ERPNext takes 2 off the bill rate again
   frappe.model.set_value(cdt, cdn, 'margin_type', '');
   frappe.model.set_value(cdt, cdn, 'margin_rate_or_amount', 0);
   frappe.model.set_value(cdt, cdn, 'price_list_rate', spread);
