@@ -81,6 +81,9 @@ jobs:
                 echo "=== backup $s ==="
                 bench --site "$s" backup --with-files
               done' </dev/null
+            elif docker volume inspect pharma-erp-prod_db-data >/dev/null 2>&1; then
+              echo "ERROR: data exists but no backend container, start it first"
+              exit 1
             else
               echo "No backend container found — skipping backup (expected on the first deploy only)"
             fi
