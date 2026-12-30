@@ -1,0 +1,9 @@
+# LOCAL Mac mock-up of the start page on http://127.0.0.1:8090: the live page's own files, with the local business list. Separate from the ERP stack.
+services:
+  start-page-local:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8090:80"
+    volumes:
+      - ./start_page:/usr/share/nginx/html:ro
+      - ./start_page.local.json:/usr/share/nginx/html/businesses.json:ro

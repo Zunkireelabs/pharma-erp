@@ -29,3 +29,6 @@ jobs:
 
       - name: Python files compile
         run: python -m compileall -q scripts branding_app
+
+      - name: Start page lookup test
+        run: node start_page/lookup.test.js

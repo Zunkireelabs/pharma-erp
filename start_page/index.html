@@ -4,27 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zunkiree ERP</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <style>
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; background: #f4f6fa; color: #1b2430; }
-  main { width: 100%; max-width: 360px; margin: 16px; padding: 28px 24px; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); text-align: center; }
-  img { width: 72px; height: 72px; }
-  h1 { font-size: 1.4rem; margin: 8px 0 20px; }
-  input, button { width: 100%; box-sizing: border-box; font-size: 1rem; padding: 12px; border-radius: 8px; }
-  input { border: 1px solid #b8c1cf; }
-  button { margin-top: 12px; border: 0; background: #1f5fd1; color: #fff; cursor: pointer; }
-  #msg { min-height: 1.4em; margin: 12px 0 0; color: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: 1.15fr 1fr; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fff; color: #000; }
+  /* the panel is the same pure black as the logo's tile, so only the white mark is seen */
+  .brand { position: relative; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 32px; }
+  .brand img { width: min(86%, 72vh, 640px); height: auto; clip-path: circle(48%); transform-origin: 48.25% 51.5%; animation: turn 120s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .brand img { animation: none; } }
+  .brand p { position: absolute; top: 32px; left: 40px; margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
+  main { display: flex; align-items: center; justify-content: center; padding: 40px 32px; }
+  form { width: 100%; max-width: 380px; }
+  h1 { margin: 0 0 12px; font-size: 2.25rem; line-height: 1.15; letter-spacing: -.025em; }
+  .hint { margin: 0 0 40px; color: #5c5c66; font-size: 1.05rem; line-height: 1.5; }
+  label { display: block; margin-bottom: 8px; font-weight: 600; font-size: .95rem; }
+  input, button { width: 100%; height: 56px; font: inherit; font-size: 1.05rem; padding: 0 18px; border-radius: 12px; outline: none; }
+  input { border: 1.5px solid #c9c9d1; background: #f7f7f9; transition: border-color .15s, box-shadow .15s, background .15s; }
+  input:focus { border-color: #000; background: #fff; box-shadow: 0 0 0 4px rgba(0, 0, 0, .1); }
+  button { margin-top: 16px; border: 0; background: #000; color: #fff; font-weight: 600; cursor: pointer; transition: background .15s; }
+  button:hover { background: #2b2b31; }
+  button:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+  #msg { min-height: 1.5em; margin: 16px 0 0; color: #b3261e; }
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .brand { gap: 8px; padding: 20px; }
+    .brand img { width: 180px; }
+    .brand p { position: static; }   /* phones: under the logo */
+    main { align-items: flex-start; }
+    h1 { font-size: 1.75rem; }
+  }
 </style>
 </head>
 <body>
+<div class="brand">
+  <img src="logo.svg" width="640" height="640" alt="Zunkiree logo">
+  <p>Zunkiree ERP</p>
+</div>
 <main>
-  <img src="logo.svg" alt="">
-  <h1>Zunkiree ERP</h1>
   <form id="f" autocomplete="off">
-    <label for="org" hidden>Organization name</label>
-    <input id="org" placeholder="Organization name" autofocus>
+    <h1>Open your business</h1>
+    <p class="hint">Type your business name to sign in.</p>
+    <label for="org">Business name</label>
+    <input id="org" autocapitalize="none" spellcheck="false" autofocus>
     <button type="submit">Continue</button>
+    <p id="msg" role="alert"></p>
   </form>
-  <p id="msg" role="alert"></p>
 </main>
 <script src="lookup.js"></script>
 <script>
@@ -34,8 +59,8 @@
     msg.textContent = "";
     let list = {};
     try { list = await (await fetch("businesses.json", { cache: "no-store" })).json(); } catch (err) { /* empty list: nothing is found */ }
-    const url = lookup(document.getElementById("org").value, list);
-    if (url) location.assign(url); else msg.textContent = "Organization not found";
+    const url = lookup(document.getElementById("org").value, list, location.hostname);
+    if (url) location.assign(url); else msg.textContent = "Business not found";
   });
 </script>
 </body>
