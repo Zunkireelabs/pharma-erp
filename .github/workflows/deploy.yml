@@ -69,11 +69,23 @@ jobs:
 
             # ERPNext keeps real data: back up the database BEFORE changing anything.
             # (Skipped only on the very first deploy, when there is no site yet.)
-            if docker compose exec -T backend test -d sites/frontend 2>/dev/null; then
-              echo "Backing up the database..."
-              docker compose exec -T backend bench --site frontend backup --with-files
+            # EVERY business site is migrated below, so every one is backed up. A backend container that exists but cannot be
+            # backed up (stopped, broken) stops the deploy; only a server without one (first deploy) goes on without a backup.
+            BACKEND=$(docker compose ps -aq backend)
+            if [ -n "$BACKEND" ]; then
+              echo "Backing up every site..."
+              docker compose exec -T backend bash -ec '
+              sites=$(env/bin/python -c "import frappe.utils as u; print(*u.get_sites(\"sites\"))")
+              [ -n "$sites" ] || echo "No site yet, nothing to back up"
+              for s in $sites; do
+                echo "=== backup $s ==="
+                bench --site "$s" backup --with-files
+              done' </dev/null
+            elif docker volume inspect pharma-erp-prod_db-data >/dev/null 2>&1; then
+              echo "ERROR: data exists but no backend container, start it first"
+              exit 1
             else
-              echo "No running site found — skipping backup (expected on the first deploy only)"
+              echo "No backend container found — skipping backup (expected on the first deploy only)"
             fi
 
             # Disk guard: the ERPNext image needs ~8 GB to unpack. Stop before building if the server is low on space.

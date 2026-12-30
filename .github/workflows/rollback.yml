@@ -43,8 +43,14 @@ jobs:
 
             cd "$DIR"
 
-            # Safety backup of the database as it is now, before rolling back the code
-            docker compose -f "$COMPOSE_FILE" exec -T backend bench --site frontend backup --with-files
+            # Safety backup of EVERY business site as it is now, before rolling back the code
+            docker compose -f "$COMPOSE_FILE" exec -T backend bash -ec '
+              sites=$(env/bin/python -c "import frappe.utils as u; print(*u.get_sites(\"sites\"))")
+              [ -n "$sites" ] || { echo "ERROR: no site found, nothing backed up"; exit 1; }
+              for s in $sites; do
+                echo "=== backup $s ==="
+                bench --site "$s" backup --with-files
+              done' </dev/null
 
             git fetch origin
             git checkout ${{ inputs.commit_sha }}
@@ -52,8 +58,8 @@ jobs:
             docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 
             # NOTE: this rolls back the CODE only. The database stays as it is.
-            # If the bad deploy broke data, restore a backup by hand (backups are in
-            # sites/frontend/private/backups inside the backend container).
+            # If the bad deploy broke data, restore a backup by hand (each site's backups are in
+            # sites/<site>/private/backups inside the backend container).
 
             echo "Waiting for container to be healthy..."
             sleep 10
