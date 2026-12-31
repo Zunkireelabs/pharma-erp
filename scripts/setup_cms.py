@@ -4,12 +4,14 @@ All parties, projects and amounts are invented; they carry no TEST- prefix becau
 Re-runnable: every record is looked up before it is created. No medicine, batch or expiry fields; no module is hidden."""
 import datetime, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "branding_app", "zunkiree_pharma"))
 import erp
 import tenant as T
 import setup_branding as sb
 import setup_selling as ss
 import setup_purchasing as sp
 from cms_target import guard
+from zunkiree_pharma.tenant_settings import PROJECT_FORMS
 
 LETTER_HEAD = "CMS Construction"
 APARTMENT, SCHOOL, HOTEL = "Shanti Nagar Apartment - Block A", "Lumbini Valley School - Classroom Block", "Lakeside Hotel Extension"
@@ -103,10 +105,6 @@ def item_names_in_tables():
         sp.ensure_property(dt, "item_name", "in_list_view", 0)
         sp.ensure_property(dt, "item_name", "reqd", 0)  # ERPNext refuses a field that is both hidden and mandatory; it still fills from the item
         sp.ensure_property(dt, "item_name", "hidden", 1)
-
-
-PROJECT_FORMS = ("Sales Invoice", "Sales Invoice Item", "Sales Order", "Sales Order Item", "Purchase Order", "Purchase Order Item",
-                 "Purchase Receipt", "Purchase Receipt Item", "Purchase Invoice", "Purchase Invoice Item", "Stock Entry", "Stock Entry Detail")
 
 
 def project_list():

@@ -13,7 +13,9 @@ for s in $SITES; do
   # our branding app once per site, then the database to the new code
   bench --site "$s" list-apps | grep -q zunkiree_pharma || bench --site "$s" install-app zunkiree_pharma
   bench --site "$s" set-config host_name "https://$H"
-  bench --site "$s" migrate
+  # without the progress bars: one bar is a single huge line and the Actions log stops there (later sites not shown).
+  # pipefail so a failed migrate still fails the deploy.
+  (set -o pipefail; bench --site "$s" migrate </dev/null | sed '/Updating DocTypes for/d')
   # a new site starts with the scheduler OFF (no background jobs): switch it on (safe to repeat)
   bench --site "$s" enable-scheduler
   bench --site "$s" clear-cache
