@@ -2,7 +2,7 @@
 Help menu. Re-runnable: change brand.json, run `python3 -I scripts/setup_branding.py`. Old values are recorded in selling_manifest.json (restore).
 It does NOT change the user's navigation mode (Desktop Settings stays 'Apps'): the apps-screen tiles 'ERPNext' and 'Framework' come from
 the apps' own code in that mode and cannot be renamed by a setting (see the ledger)."""
-import os, sys, urllib.request
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json
 import erp
@@ -30,7 +30,7 @@ def ensure_logo(logo_rel):
     fname = "zunkiree-" + os.path.basename(logo_rel)
     for f in erp.get("File", fields=["name", "file_url"], filters=[["file_name", "=", fname], ["is_private", "=", 0]])["data"]:
         try:
-            same = urllib.request.urlopen(erp.BASE + f["file_url"], timeout=20).read() == data
+            same = erp.raw(f["file_url"]) == data
         except Exception:
             same = False
         if same:

@@ -9,6 +9,7 @@ import datetime, json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import erp
 from setup_company import FISCAL_YEARS
+from cms_target import guard_if_cms
 
 CONTAINER = os.environ.get("CONTAINER", "pharma-erp-backend-1")
 SITE = os.environ.get("SITE", "frontend")
@@ -37,6 +38,7 @@ def save(m):
 
 
 def apply():
+    guard_if_cms()
     erp.login()
     m = load()
     for name, (start, end) in FISCAL_YEARS.items():
@@ -59,6 +61,7 @@ def apply():
 
 
 def undo():
+    guard_if_cms()
     erp.login()
     m = load()
     for c in m["changed"]:

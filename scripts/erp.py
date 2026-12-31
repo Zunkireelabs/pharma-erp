@@ -59,6 +59,12 @@ def call(method, path, body=None, params=None):
         return {"_error": e.code, "msg": str(msg)[:700]}
 
 
+def raw(path):
+    """A page or file of the site as bytes. Sends the site's name: without it a shared server answers for another site."""
+    with urllib.request.urlopen(urllib.request.Request(BASE + path, headers={"Host": HOST} if HOST else {}), timeout=60) as r:
+        return r.read()
+
+
 def login():
     r = call("POST", "/api/method/login", {"usr": "Administrator", "pwd": admin_password()})
     assert r.get("message") == "Logged In", r
