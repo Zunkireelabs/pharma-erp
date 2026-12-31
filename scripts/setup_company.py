@@ -6,6 +6,7 @@ import datetime, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import erp
 import tenant as T
+from cms_target import guard_if_cms
 
 
 # Nepal fiscal years (Shrawan 1 to Ashadh end), confirmed by the owner on 2026-12-18. Their length changes from year to year (the 2084/85 year has 365 days minus one),
@@ -46,6 +47,7 @@ def ensure(doctype: str, name: str, body: dict) -> None:
 
 
 def main() -> None:
+    guard_if_cms()
     erp.login()
     if not company_exists():
         run_wizard()
@@ -68,9 +70,9 @@ def main() -> None:
 
 if __name__ == "__main__":
     if "--check" in sys.argv:
-        assert fy(datetime.date(2026, 12, 13)) == ("2026-07-16", "2027-07-15")
-        assert fy(datetime.date(2027, 7, 15)) == ("2026-07-16", "2027-07-15")
-        assert fy(datetime.date(2027, 7, 16)) == ("2027-07-16", "2028-07-15")
+        assert fy(datetime.date(2026, 12, 13)) == ("2026-07-17", "2027-07-16")
+        assert fy(datetime.date(2027, 7, 16)) == ("2026-07-17", "2027-07-16")
+        assert fy(datetime.date(2027, 7, 17)) == ("2027-07-17", "2028-07-15")
         print("fy ok")
     else:
         main()

@@ -1,0 +1,31 @@
+# LOCAL Mac only: a second web door to the same stack, serving the demo site `cms` on http://127.0.0.1:8081 (the pharmacy stays on :8080).
+# Used together with frappe_docker/pwd.yml + the two override files; scripts/cms_env.sh has the command (function `dc`).
+services:
+  frontend-cms:
+    image: zunkiree/pharma:v16.61.0-14
+    networks:
+      - frappe_network
+    depends_on:
+      - websocket
+      - backend
+    deploy:
+      restart_policy:
+        condition: on-failure
+    command:
+      - nginx-entrypoint.sh
+    stop_signal: SIGQUIT
+    stop_grace_period: 10s
+    environment:
+      BACKEND: backend:8000
+      FRAPPE_SITE_NAME_HEADER: cms
+      SOCKETIO: websocket:9000
+      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "off"
+      PROXY_READ_TIMEOUT: 120
+      CLIENT_MAX_BODY_SIZE: 50m
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+    ports:
+      - "127.0.0.1:8081:8080"
