@@ -89,6 +89,9 @@ def undo():
     import frappe
     from frappe.installer import update_site_config
     path = frappe.get_site_path("private", MANIFEST)
+    if not os.path.exists(path):
+        print("nothing recorded, nothing changed")
+        return
     before = _read_manifest(path)
     for key, value in before["site_config"].items():
         update_site_config(key, "None" if value is None else value)  # "None" removes the key

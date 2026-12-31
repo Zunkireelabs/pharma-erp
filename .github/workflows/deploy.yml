@@ -28,6 +28,9 @@ jobs:
       - name: Python files compile
         run: python -m compileall -q scripts branding_app
 
+      - name: Tenant settings list is valid
+        run: python3 branding_app/zunkiree_pharma/zunkiree_pharma/tenant_settings.py
+
   deploy:
     name: Deploy to Production
     runs-on: ubuntu-latest

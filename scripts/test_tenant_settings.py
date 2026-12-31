@@ -1,5 +1,5 @@
 """Tests of the per-site settings applied on every deploy, and of the two server scripts. No ERPNext needed: `python3 scripts/test_tenant_settings.py`."""
-import json, os, subprocess, sys, tempfile, types
+import contextlib, io, json, os, subprocess, sys, tempfile, types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "branding_app", "zunkiree_pharma"))
@@ -199,6 +199,23 @@ def test_deploy_runs_it_after_migrate_and_a_failure_is_not_hidden():
     line = "docker compose exec -T backend bash -s < scripts/apply_tenant_settings.sh\n"
     assert "set -e" in text and text.index("< scripts/deploy_sites.sh\n") < text.index(line), "after backup and migrate"
     assert "If this fails:" in text
+
+
+def test_undo_with_nothing_recorded_says_so():
+    with tempfile.TemporaryDirectory() as folder:
+        setters = fake_frappe(CMS, folder)
+        setters.update({name: "0" for name in setters})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ts.undo()
+        assert out.getvalue() == "nothing recorded, nothing changed\n", out.getvalue()
+        assert set(setters.values()) == {"0"} and config(folder) == {"db_name": "x"}
+
+
+def test_bad_list_stops_the_deploy_before_the_server():
+    with open(os.path.join(ROOT, ".github", "workflows", "deploy.yml")) as f:
+        checks = f.read().split("\n  deploy:\n")[0]
+    assert "run: python3 branding_app/zunkiree_pharma/zunkiree_pharma/tenant_settings.py\n" in checks
 
 
 if __name__ == "__main__":
