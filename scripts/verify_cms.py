@@ -13,6 +13,7 @@ import erp
 import tenant as T
 from cms_target import guard, mode
 from setup_company import FISCAL_YEARS
+from setup_cms import PROJECT_FORMS
 
 CONTAINER = os.environ.get("CONTAINER", "pharma-erp-backend-1")
 BEFORE = os.path.expanduser("~/tenant-manifests/pharmacy-before.json")
@@ -99,6 +100,14 @@ def site_checks(live):
         if f["item_code"]["label"] != "Item Name" or not f["item_name"].get("hidden"):
             wrong.append(dt)
     check("item tables show the Item Name column, not the code", not wrong, str(wrong))
+
+    wrong = []
+    for dt in PROJECT_FORMS:
+        m = erp.call("GET", "/api/method/frappe.desk.form.load.getdoctype", params={"doctype": dt})
+        f = {x["fieldname"]: x for x in next(d for d in m["docs"] if d["name"] == dt)["fields"]}
+        if any(x not in f or f[x].get("hidden") for x in ("accounting_dimensions_section", "project")):
+            wrong.append(dt)
+    check("Project shows on the buying, selling and stock screens", not wrong, str(wrong))
 
     html = erp.raw("/login").decode()
     check("T4 login page says CMS Construction", "CMS Construction" in html)
