@@ -10,8 +10,10 @@
     }
     document.querySelectorAll('img[src*="erpnext-logo"]').forEach(i => { i.src = b.tile_logo; });
   }
-  // "Flow" (Frappe's assistant panel) is not used: the button is hidden in brand.css, here its toggle and the Ctrl+I shortcut are switched off too.
+  // "Flow" (Frappe's assistant panel) is off unless the site's config turns it on (zk_show_flow): brand.css hides the button, here its toggle
+  // and the Ctrl+I shortcut are switched off too.
   function noFlow() {
+    if (brand() && brand().show_flow) { document.documentElement.classList.add("zk-flow"); return; }
     try { if (window.flow && typeof window.flow.toggle === "function") { window.flow.toggle = function () {}; } } catch (e) {}
   }
   noFlow(); setInterval(noFlow, 2000);

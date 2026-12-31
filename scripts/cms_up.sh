@@ -22,6 +22,7 @@ docker exec -e ERP_ADMIN_PASSWORD "$CONTAINER" bash -c '
   grep -q "^erpnext" <<<"$apps" || { echo "site cms is half made: run scripts/cms_undo.sh, then try again"; exit 1; }
   grep -q "^zunkiree_pharma" <<<"$apps" || bench --site cms install-app zunkiree_pharma
   bench --site cms enable-scheduler
+  bench --site cms set-config zk_show_flow 1  # the Flow button, this site only (off again: set-config zk_show_flow 0, then clear-cache)
 '
 
 # prove that :8081 is the cms site and not the pharmacy, BEFORE any setup script writes

@@ -32,3 +32,6 @@ jobs:
 
       - name: Start page lookup test
         run: node start_page/lookup.test.js
+
+      - name: Flow button switch test
+        run: python3 scripts/test_flow_switch.py
