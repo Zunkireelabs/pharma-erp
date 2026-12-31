@@ -8,7 +8,7 @@ dc exec -T backend bash -c '[ ! -d sites/cms ] || bench drop-site cms --db-root-
 dc rm -sf frontend-cms
 # the undo lists stay as the record of what was made; the next build starts with fresh ones
 stamp="$(date +%Y%m%d-%H%M%S)"
-for f in "$SELLING_MANIFEST" "$PURCHASING_MANIFEST" "$FY_MANIFEST"; do
+for f in "$SELLING_MANIFEST" "$PURCHASING_MANIFEST" "$PURCHASING_MANIFEST.project" "$FY_MANIFEST"; do
   [ ! -f "$f" ] || mv "$f" "$f.undone-$stamp"
 done
 python3 -I scripts/verify_cms.py --pharmacy-only

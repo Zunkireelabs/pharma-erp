@@ -63,7 +63,7 @@ for flag in ("--save-pharmacy", "--pharmacy-only"):
 STUB = """import sys; sys.path.insert(0, %r)
 import setup_cms as s, erp, setup_purchasing as sp
 made = []
-erp.login = s.item_names_in_tables = s.records = sp.setup_bs_fields = lambda *a: None
+erp.login = s.item_names_in_tables = s.show_project = s.records = sp.setup_bs_fields = lambda *a: None
 s.branding = s.letter_head = lambda *a: None
 s.change_business_link = lambda: made.append("box")
 s.main(); print("BOX" if made else "NOBOX")""" % HERE
@@ -91,6 +91,29 @@ check("live mode creates no master or transaction record (only the Letter Head)"
 r = subprocess.run([sys.executable, "-c", STUB.replace('lambda: made.append("box")', "lambda: None").replace("s.records = ", "").replace(
     "s.main()", 's.records = lambda: made.append("records")\ns.main()')], env={"PATH": os.environ["PATH"], "HOME": TMP, **mac}, capture_output=True, text=True)
 check("Mac mode still creates the demo records", (r.stdout.split() or [r.stderr[-200:]])[-1], "BOX")
+
+# Project and Cost Center are shown on the buying, selling and stock screens, with their own undo that touches nothing else
+SHOW = """import sys, json, os; sys.path.insert(0, %r)
+import setup_cms as s, erp
+tail = "-accounting_dimensions_section-hidden"
+site = {dt + tail: "1" for dt in s.PROJECT_FORMS + ("Payment Entry",)}
+site["Stock Entry" + tail] = "0"  # already shown before the run: undo must leave it shown
+before, written = dict(site), []
+erp.login = lambda: None
+erp.doc = lambda dt, n: {"data": {"value": site[n]}} if n in site else {"_error": 404}
+def update(dt, n, body): written.append((dt, n)); site[n] = body["value"]; return {"data": {}}
+erp.update = update
+s.manifests(); shared = open(sys.argv[1]).read()
+s.show_project(); s.show_project()
+shown = len(s.PROJECT_FORMS) == 12 and all(site[dt + tail] == "0" for dt in s.PROJECT_FORMS) and site["Payment Entry" + tail] == "1"
+sys.argv = ["setup_cms.py", "--undo-project"]; s.main(); s.main()
+ok = shown and site == before and len(written) == 22 and {d for d, n in written} == {"Property Setter"} and open(os.environ["PURCHASING_MANIFEST"]).read() == shared
+print("OK" if ok else (shown, site, len(written)))""" % HERE
+show = {**live, "SELLING_MANIFEST": TMP + "/show-s.json", "PURCHASING_MANIFEST": TMP + "/show-p.json"}
+r = subprocess.run([sys.executable, "-c", SHOW, show["PURCHASING_MANIFEST"]], env={"PATH": os.environ["PATH"], "HOME": TMP, **show}, capture_output=True, text=True)
+check("Project shown on 12 screens; --undo-project puts back only what it changed", (r.stdout.strip().splitlines() or [r.stderr[-200:]])[-1], "OK")
+for label, env in (("nothing set", {}), ("live with ERP_HOST=nexa", {**live, "ERP_HOST": "nexa.erp.zunkireelabs.com"})):
+    check(f"setup_cms --undo-project refuses: {label}", run("setup_cms.py", env, "--undo-project"), "REFUSED")
 
 # the live checks notice any record on the empty site
 COUNT = """import sys; sys.path.insert(0, %r)

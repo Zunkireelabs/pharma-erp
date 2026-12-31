@@ -105,6 +105,46 @@ def item_names_in_tables():
         sp.ensure_property(dt, "item_name", "hidden", 1)
 
 
+PROJECT_FORMS = ("Sales Invoice", "Sales Invoice Item", "Sales Order", "Sales Order Item", "Purchase Order", "Purchase Order Item",
+                 "Purchase Receipt", "Purchase Receipt Item", "Purchase Invoice", "Purchase Invoice Item", "Stock Entry", "Stock Entry Detail")
+
+
+def project_list():
+    """Which hidden settings show_project() changed. Its own file, so undoing it (or undo_purchasing.py) touches nothing else."""
+    return os.environ["PURCHASING_MANIFEST"] + ".project"
+
+
+def changed_setters():
+    if not os.path.exists(project_list()):
+        return []
+    with open(project_list()) as f:
+        return json.load(f)
+
+
+def show_project():
+    """Project and Cost Center on the buying, selling and stock screens: CMS bills and costs by project.
+    ERPNext hides the section on every new site (Accounts Settings > Enable Accounting Dimensions is off).
+    Only these screens are shown. Undo: setup_cms.py --undo-project"""
+    changed = changed_setters()
+    for dt in PROJECT_FORMS:
+        name = f"{dt}-accounting_dimensions_section-hidden"
+        have = erp.doc("Property Setter", name).get("data")
+        if have and have["value"] != "0":
+            if name not in changed:  # written before the change, so a stopped run can still be undone
+                changed.append(name)
+                with open(project_list(), "w") as f:
+                    json.dump(changed, f, indent=1)
+            ok(erp.update("Property Setter", name, {"value": "0"}))
+
+
+def undo_project():
+    for name in changed_setters():
+        ok(erp.update("Property Setter", name, {"value": "1"}))
+    if os.path.exists(project_list()):
+        os.remove(project_list())
+    print("Project section hidden again as before")
+
+
 def find(doctype, *filters):
     return ok(erp.get(doctype, fields=["name", "docstatus"], filters=list(filters)))["data"]
 
@@ -185,11 +225,14 @@ def main():
     mode = guard()
     manifests()
     erp.login()
+    if "--undo-project" in sys.argv:
+        return undo_project()
     url = branding()
     sp.setup_bs_fields()  # the ONLY thing used from the pharmacy's purchasing setup; before the records, so they get their B.S. dates
     if mode == "mac":  # live: no one-site "Change" box (it also forces redirect-to); a box for every business comes later
         change_business_link()
     item_names_in_tables()
+    show_project()
     letter_head(url)
     if mode == "mac":  # live starts with no business records at all (owner, 2026-12-31): the construction setup comes separately
         records()
