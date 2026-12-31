@@ -28,6 +28,9 @@ jobs:
       - name: Python files compile
         run: python -m compileall -q scripts branding_app
 
+      - name: Tenant settings list is valid
+        run: python3 branding_app/zunkiree_pharma/zunkiree_pharma/tenant_settings.py
+
   deploy:
     name: Deploy to Production
     runs-on: ubuntu-latest
@@ -114,6 +117,10 @@ jobs:
 
             # Update EVERY site (all business sites in the sites folder): install the branding app if missing, host_name, migrate, scheduler, clear-cache
             docker compose exec -T -e PROD_DOMAIN="${{ vars.PROD_DOMAIN }}" backend bash -s < scripts/deploy_sites.sh
+
+            # Per-site settings kept in the repo (tenant_settings.json). Only listed sites.
+            # If this fails: deploy goes red, no auto rollback, sites not listed are unaffected, re-running the deploy is safe.
+            docker compose exec -T backend bash -s < scripts/apply_tenant_settings.sh
 
             echo "Waiting for container to be healthy..."
             sleep 10
