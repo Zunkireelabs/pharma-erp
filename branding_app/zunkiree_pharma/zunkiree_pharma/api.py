@@ -3,6 +3,7 @@ import json
 import os
 
 import frappe
+from frappe.utils import cint
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSET = "/assets/zunkiree_pharma/images/"
@@ -41,7 +42,8 @@ def rebrand_app_data(app_data):
 def extend_bootinfo(bootinfo):
     b = brand()
     bootinfo["app_data"] = rebrand_app_data(bootinfo.get("app_data"))
-    bootinfo["zunkiree_brand"] = {"name": b["name"], "tile_logo": asset_url(b["tile_logo"])}
+    bootinfo["zunkiree_brand"] = {"name": b["name"], "tile_logo": asset_url(b["tile_logo"]),
+                                "show_flow": cint(frappe.conf.get("zk_show_flow")) == 1}  # per site: bench --site <site> set-config zk_show_flow 1
 
 
 @frappe.whitelist()
