@@ -16,6 +16,9 @@ for (const url of Object.values(list)) assert.ok(/^https:\/\/([a-z0-9-]+\.erp|ph
 // the live entries lead to exactly these addresses
 assert.strictEqual(lookup("nexa", list, "erp.zunkireelabs.com"), "https://nexa.erp.zunkireelabs.com");
 assert.strictEqual(lookup("frontend", list, "erp.zunkireelabs.com"), "https://pharma-inventory.zunkireelabs.com");
+assert.strictEqual(lookup("cms", list, "erp.zunkireelabs.com"), "https://cms.erp.zunkireelabs.com");
+assert.strictEqual(lookup(" CMS ", list, "erp.zunkireelabs.com"), "https://cms.erp.zunkireelabs.com");
+for (const bad of ["cm", "cmss", "cms/", "cms.erp.zunkireelabs.com", "cms.evil.com"]) assert.strictEqual(lookup(bad, list, "erp.zunkireelabs.com"), null, bad);
 assert.ok(!JSON.stringify(list).includes("127.0.0.1"), "a local address is in the public list");
 // local mock-up on the Mac (start_page.local.json, outside this public folder): plain http to 127.0.0.1, only when the page is opened on 127.0.0.1
 const local = JSON.parse(require("fs").readFileSync(__dirname + "/../start_page.local.json", "utf8"));
