@@ -1,4 +1,5 @@
 {
   "nexa": "https://nexa.erp.zunkireelabs.com",
-  "frontend": "https://pharma-inventory.zunkireelabs.com"
+  "frontend": "https://pharma-inventory.zunkireelabs.com",
+  "cms": "https://cms.erp.zunkireelabs.com"
 }
