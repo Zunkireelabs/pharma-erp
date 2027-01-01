@@ -36,5 +36,8 @@ jobs:
       - name: Flow button switch test
         run: python3 scripts/test_flow_switch.py
 
+      - name: Sign-in page box test
+        run: python3 scripts/test_login_box.py
+
       - name: Tenant settings test
         run: python3 scripts/test_tenant_settings.py

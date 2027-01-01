@@ -1734,7 +1734,7 @@ def test_credit_part_paid_and_bypass():
 
 
 # ---------- Task 13: branding app and image (build only; nothing on the running site) ----------
-IMAGE = "zunkiree/pharma:v16.61.0-14"
+IMAGE = "zunkiree/pharma:v16.61.0-15"
 APP_DIR = os.path.join(ROOT, "branding_app", "zunkiree_pharma")
 PKG = os.path.join(APP_DIR, "zunkiree_pharma")
 

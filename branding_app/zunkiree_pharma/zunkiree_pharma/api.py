@@ -1,6 +1,8 @@
 """Branding only. Reads the brand values (name, logo, tile_logo) from brand.json, which is a copy of the project's scripts/brand.json made at image build time."""
 import json
 import os
+import re
+from html import escape
 
 import frappe
 from frappe.utils import cint
@@ -44,6 +46,17 @@ def extend_bootinfo(bootinfo):
     bootinfo["app_data"] = rebrand_app_data(bootinfo.get("app_data"))
     bootinfo["zunkiree_brand"] = {"name": b["name"], "tile_logo": asset_url(b["tile_logo"]),
                                 "show_flow": cint(frappe.conf.get("zk_show_flow")) == 1}  # per site: bench --site <site> set-config zk_show_flow 1
+
+
+def website_context(context):
+    """The business's name and the start page's address, for the "Change" box on the sign-in page (public/js/login_box.js). Per site and off
+    unless site_config has both business_name and start_page_url. Only these two values reach the page."""
+    name, start = frappe.conf.get("business_name"), str(frappe.conf.get("start_page_url") or "")
+    if not name or not re.match(r"https://|http://127\.0\.0\.1(:\d+)?(/|$)", start):
+        return None
+    # body_include, not head_include: the sign-in page's template replaces the head block
+    tag = f'<div id="zk-business" data-name="{escape(str(name))}" data-start="{escape(start)}" hidden></div>'
+    return {"body_include": (context.get("body_include") or "") + tag}
 
 
 @frappe.whitelist()

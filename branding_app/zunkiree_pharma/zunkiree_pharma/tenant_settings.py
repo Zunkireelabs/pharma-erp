@@ -12,6 +12,7 @@ MANIFEST = "zk_tenant_settings.json"  # in sites/<site>/private: the values from
 PROJECT_FORMS = ("Sales Invoice", "Sales Invoice Item", "Sales Order", "Sales Order Item", "Purchase Order", "Purchase Order Item",
                  "Purchase Receipt", "Purchase Receipt Item", "Purchase Invoice", "Purchase Invoice Item", "Stock Entry", "Stock Entry Detail")
 FIELD = "accounting_dimensions_section"
+BOX_KEYS = ("business_name", "start_page_url")  # the sign-in page's "Change" box
 
 
 def load(path=FILE):
@@ -19,7 +20,7 @@ def load(path=FILE):
         data = json.load(f)
     for site, want in data.items():
         unknown = set(want) - {"site_config", "show_project"}
-        unknown |= {k for k in want.get("site_config", {}) if not k.startswith("zk_")}
+        unknown |= {k for k in want.get("site_config", {}) if not k.startswith("zk_") and k not in BOX_KEYS}
         if unknown:
             raise ValueError(f"{site}: not allowed in {os.path.basename(path)}: {sorted(unknown)}")
     return data
