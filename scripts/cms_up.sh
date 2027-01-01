@@ -24,6 +24,7 @@ docker exec -e ERP_ADMIN_PASSWORD "$CONTAINER" bash -c '
   bench --site cms enable-scheduler
   bench --site cms set-config zk_show_flow 1  # the Flow button, this site only (off again: set-config zk_show_flow 0, then clear-cache)
   # the "business name + Change" box on the sign-in page, back to the local start page (off: set-config business_name None)
+  # a stack built before PR 26: empty the Javascript field in Website Script once
   bench --site cms set-config business_name cms
   bench --site cms set-config start_page_url http://127.0.0.1:8090
 '
