@@ -9,6 +9,10 @@ app_license = "mit"
 app_include_css = "/assets/zunkiree_pharma/css/brand.css?v=11"
 app_include_js = ["/assets/zunkiree_pharma/js/brand.js?v=11", "/assets/zunkiree_pharma/js/bs_dates.js?v=1"]
 
+# The "business name + Change" box on the sign-in page, only on a site that has the two settings (tenant_settings.json)
+update_website_context = ["zunkiree_pharma.api.website_context"]
+web_include_js = ["/assets/zunkiree_pharma/js/login_box.js?v=1"]
+
 # Runs after Frappe has built the boot data: retitles the ERPNext app, gives it the Z logo, takes the other apps off the apps screen.
 extend_bootinfo = ["zunkiree_pharma.api.extend_bootinfo"]
 

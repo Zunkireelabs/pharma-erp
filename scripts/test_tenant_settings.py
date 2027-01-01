@@ -60,8 +60,11 @@ def rejected(data):
 
 def test_reader():
     listed = ts.load()
-    assert list(listed) == [CMS], "only cms is listed; nexa and frontend are not"
-    assert listed[CMS] == {"site_config": {"zk_show_flow": 1}, "show_project": True}
+    assert list(listed) == LIVE_SITES
+    assert listed[LIVE_SITES[2]] == {"site_config": {"business_name": "Nexa", "start_page_url": "https://erp.zunkireelabs.com"}}
+    start = "https://erp.zunkireelabs.com"
+    assert listed[CMS] == {"site_config": {"zk_show_flow": 1, "business_name": "cms", "start_page_url": start}, "show_project": True}
+    assert listed["frontend"] == {"site_config": {"business_name": "Frontend", "start_page_url": start}}
     assert rejected({CMS: {"show_projects": True}}), "a typo must not be silently ignored"
     assert rejected({CMS: {"site_config": {"db_password": "x"}}}), "only our own zk_ keys"
 
@@ -72,7 +75,7 @@ def test_apply_twice_and_undo():
         assert ts.apply(dry_run=1) is None
         assert set(setters.values()) == {"1"} and "zk_show_flow" not in config(folder), "dry run changes nothing"
         ts.apply()
-        assert set(setters.values()) == {"0"} and config(folder) == {"db_name": "x", "zk_show_flow": 1}
+        assert set(setters.values()) == {"0"} and config(folder) == {"db_name": "x", **ts.load()[CMS]["site_config"]}
         manifest = os.path.join(folder, "private", ts.MANIFEST)
         first = open(manifest).read()
         ts.apply()
@@ -84,7 +87,7 @@ def test_apply_twice_and_undo():
 
 def test_unlisted_site_untouched():
     with tempfile.TemporaryDirectory() as folder:
-        setters = fake_frappe("nexa.erp.zunkireelabs.com", folder)
+        setters = fake_frappe("another.erp.zunkireelabs.com", folder)
         ts.apply()
         assert set(setters.values()) == {"1"} and config(folder) == {"db_name": "x"} and os.listdir(os.path.join(folder, "private")) == []
 
@@ -141,11 +144,15 @@ def test_apply_script():
 def test_real_list_on_the_live_site_names():
     code, out, calls = run_script("apply_tenant_settings.sh", LIVE_SITES)
     assert code == 0, out
-    assert calls.splitlines() == [f"--site {CMS} execute zunkiree_pharma.tenant_settings.apply", f"--site {CMS} clear-cache"], calls
+    assert calls.splitlines() == [f"--site {s} {c}" for s in LIVE_SITES for c in ("execute zunkiree_pharma.tenant_settings.apply", "clear-cache")], calls
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     import cms_target
-    assert list(ts.load()) == [cms_target.LIVE_SITE]
-    for site in LIVE_SITES[1:]:
+    assert cms_target.LIVE_SITE in ts.load()
+    with tempfile.TemporaryDirectory() as folder:  # frontend gets the box and nothing else
+        setters = fake_frappe("frontend", folder)
+        ts.apply()
+        assert set(setters.values()) == {"1"} and config(folder) == {"db_name": "x", **ts.load()["frontend"]["site_config"]}
+    for site in ["another.erp.zunkireelabs.com"]:
         with tempfile.TemporaryDirectory() as folder:
             setters = fake_frappe(site, folder)
             ts.apply()
@@ -162,7 +169,8 @@ def test_already_set_by_hand_writes_nothing():
     with tempfile.TemporaryDirectory() as folder:
         setters = fake_frappe(CMS, folder)
         setters.update({name: "0" for name in setters})
-        sys.modules["frappe.installer"].update_site_config("zk_show_flow", 1)
+        for key, value in ts.load()[CMS]["site_config"].items():
+            sys.modules["frappe.installer"].update_site_config(key, value)
 
         def never(*args, **kwargs):
             raise AssertionError("wrote something")
@@ -216,6 +224,40 @@ def test_bad_list_stops_the_deploy_before_the_server():
     with open(os.path.join(ROOT, ".github", "workflows", "deploy.yml")) as f:
         checks = f.read().split("\n  deploy:\n")[0]
     assert "run: python3 branding_app/zunkiree_pharma/zunkiree_pharma/tenant_settings.py\n" in checks
+
+
+def test_real_list_each_site_gets_its_own_name_and_twice_changes_nothing():
+    for site, name in zip(LIVE_SITES, ("cms", "Frontend", "Nexa")):
+        with tempfile.TemporaryDirectory() as folder:
+            fake_frappe(site, folder)
+            ts.apply()
+            first = config(folder)
+            assert first["business_name"] == name and first["start_page_url"] == "https://erp.zunkireelabs.com", site
+
+            def never(*args, **kwargs):
+                raise AssertionError("second run wrote something")
+            sys.modules["frappe.installer"].update_site_config = sys.modules["frappe"].get_doc = never
+            ts.apply()
+            assert config(folder) == first
+
+
+def test_a_listed_name_with_no_site_fails_loudly():
+    code, out, calls = run_script("apply_tenant_settings.sh", [CMS, "frontend", "nexa"])
+    assert code != 0 and "ERROR: nexa.erp.zunkireelabs.com" in out and "--site nexa" not in calls, out
+
+
+def test_box_can_be_switched_off_from_the_list():
+    """Taking a site off the list leaves its settings; an empty name in the list switches the box off (website_context needs a name)."""
+    with tempfile.TemporaryDirectory() as folder:
+        fake_frappe(LIVE_SITES[2], folder)
+        ts.apply()
+        real = ts.load
+        ts.load = lambda: {LIVE_SITES[2]: {"site_config": {"business_name": ""}}}
+        try:
+            ts.apply()
+        finally:
+            ts.load = real
+        assert config(folder)["business_name"] == ""
 
 
 if __name__ == "__main__":

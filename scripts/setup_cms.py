@@ -56,35 +56,6 @@ def branding():
     return url
 
 
-SIGN_IN_JS = """// the business's name with "Change", above the sign-in fields. Found by the form, not the address: the sign-in page also answers on "/".
-const fields = document.querySelector("section.for-login .page-card-body");
-if (fields) {
-  const box = document.createElement("div"), tick = document.createElement("span"), name = document.createElement("strong"), change = document.createElement("a");
-  box.className = "zk-business";
-  box.style.cssText = "display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #dcdce0;border-radius:10px;background:#f7f7f8";
-  tick.textContent = "\\u2713";
-  tick.setAttribute("aria-hidden", "true");
-  name.textContent = %(name)s;
-  change.textContent = "Change";
-  change.href = %(start)s;
-  change.style.cssText = "margin-left:auto;text-decoration:underline";
-  box.append(tick, name, change);
-  fields.prepend(box);
-  // after sign-in go straight to Setup Home: without this the apps screen shows for a moment and brand.js then moves on.
-  // shortcut: everyone lands there (brand.js would send a counter-only user to POS); revisit when this site gets such users
-  const address = new URL(location.href);
-  if (!address.searchParams.get("redirect-to")) {
-    address.searchParams.set("redirect-to", "/desk/setup/home");
-    history.replaceState(null, "", address);
-  }
-}"""
-
-
-def change_business_link():
-    """The sign-in page shows which business this is, with a "Change" link back to the shared start page. Website Script is per site: no other business is touched."""
-    sb._set("Website Script", {"javascript": SIGN_IN_JS % {"name": json.dumps(T.COMPANY), "start": json.dumps(os.environ["START_PAGE_URL"])}})
-
-
 def letter_head(url):
     if not erp.doc("Letter Head", LETTER_HEAD).get("data"):
         ok(erp.create("Letter Head", {"letter_head_name": LETTER_HEAD, "source": "HTML", "is_default": 1,
@@ -227,8 +198,6 @@ def main():
         return undo_project()
     url = branding()
     sp.setup_bs_fields()  # the ONLY thing used from the pharmacy's purchasing setup; before the records, so they get their B.S. dates
-    if mode == "mac":  # live: no one-site "Change" box (it also forces redirect-to); a box for every business comes later
-        change_business_link()
     item_names_in_tables()
     show_project()
     letter_head(url)

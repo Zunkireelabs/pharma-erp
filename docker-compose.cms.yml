@@ -2,7 +2,7 @@
 # Used together with frappe_docker/pwd.yml + the two override files; scripts/cms_env.sh has the command (function `dc`).
 services:
   frontend-cms:
-    image: zunkiree/pharma:v16.61.0-14
+    image: zunkiree/pharma:v16.61.0-15
     networks:
       - frappe_network
     depends_on:

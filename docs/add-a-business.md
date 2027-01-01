@@ -52,6 +52,10 @@ The web container normally forces one site (`FRAPPE_SITE_NAME_HEADER: frontend`)
 alias work: `ln -s frontend sites/<alias-address>` inside the sites volume (e.g. `pharma-inventory.zunkireelabs.com`). Login through the alias worked.
 The link lives in the volume; the pipeline must create it (not done).
 
+## Sign-in page box (business name + Change)
+Add the site to `branding_app/zunkiree_pharma/zunkiree_pharma/tenant_settings.json` with `business_name` (the word typed on the start page) and
+`start_page_url` (`https://erp.zunkireelabs.com`). The next deploy switches it on. A listed site that does not exist stops the deploy, so create the site first.
+
 ## Two one-line edits per business (address and start page)
 1. In `docker-compose.yml`, add the address to the rule of BOTH frontend routers (`pharma-erp-prod`, `pharma-erp-prod-http`), Traefik v2 form: `Host(`pharma-inventory.zunkireelabs.com`) || Host(`<name>.erp.zunkireelabs.com`)`. The site folder name must be exactly that address. Let's Encrypt (HTTP-01) issues the certificate by itself when the new router appears, about a minute after the web container restarts (limit 50 per week per domain; no wildcard certificate).
 2. In `start_page/businesses.json`, add `"<name>": "https://<name>.erp.zunkireelabs.com"`.

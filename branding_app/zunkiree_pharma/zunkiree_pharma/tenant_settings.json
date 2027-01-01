@@ -1,6 +1,12 @@
 {
  "cms.erp.zunkireelabs.com": {
-  "site_config": {"zk_show_flow": 1},
+  "site_config": {"zk_show_flow": 1, "business_name": "cms", "start_page_url": "https://erp.zunkireelabs.com"},
   "show_project": true
+ },
+ "frontend": {
+  "site_config": {"business_name": "Frontend", "start_page_url": "https://erp.zunkireelabs.com"}
+ },
+ "nexa.erp.zunkireelabs.com": {
+  "site_config": {"business_name": "Nexa", "start_page_url": "https://erp.zunkireelabs.com"}
  }
 }

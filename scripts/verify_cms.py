@@ -113,10 +113,9 @@ def site_checks(live):
     check("T4 login page says CMS Construction", "CMS Construction" in html)
     check("T4 login page has no 'ERPNext' text", "ERPNext" not in html, " | ".join(x.strip()[:120] for x in html.splitlines() if "ERPNext" in x))
     script = erp.raw("/website_script.js").decode()
-    if live:
-        check("sign-in page has no one-site Change box", "zk-business" not in script, script[:200])
-    else:
-        check("sign-in page has the business box with Change", "zk-business" in script and os.environ.get("START_PAGE_URL", "?") in script, script[:200])
+    check("no old one-site Change script is left", "zk-business" not in script, script[:200])
+    start = "https://erp.zunkireelabs.com" if live else os.environ.get("START_PAGE_URL", "?")
+    check("sign-in page has the business box settings", f'<div id="zk-business" data-name="cms" data-start="{start}" hidden>' in html)
     logo = erp.doc("Navbar Settings", "Navbar Settings")["data"].get("app_logo")
     check("T4 navbar logo is set", bool(logo), str(logo))
     if live:

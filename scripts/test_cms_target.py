@@ -59,17 +59,8 @@ for key in ("SELLING_MANIFEST", "PURCHASING_MANIFEST"):
 for flag in ("--save-pharmacy", "--pharmacy-only"):
     check(f"verify_cms {flag} refuses in live mode", run("verify_cms.py", live, flag), "REFUSED")
 
-# the old "Change" Website Script is made on the Mac only
-STUB = """import sys; sys.path.insert(0, %r)
-import setup_cms as s, erp, setup_purchasing as sp
-made = []
-erp.login = s.item_names_in_tables = s.show_project = s.records = sp.setup_bs_fields = lambda *a: None
-s.branding = s.letter_head = lambda *a: None
-s.change_business_link = lambda: made.append("box")
-s.main(); print("BOX" if made else "NOBOX")""" % HERE
-for label, env, want in (("live mode skips the Change box", live, "NOBOX"), ("Mac mode keeps the Change box", mac, "BOX")):
-    r = subprocess.run([sys.executable, "-c", STUB], env={"PATH": os.environ["PATH"], "HOME": TMP, **env}, capture_output=True, text=True)
-    check(label, (r.stdout.split() or [r.stderr[-200:]])[-1], want)
+# the old one-site "Change" Website Script is gone: the branding app draws the box from site_config
+check("setup_cms makes no Website Script", "Website Script" in open(os.path.join(HERE, "setup_cms.py")).read(), False)
 
 # live: the site starts empty. records() is NOT stubbed here; every create and submit is recorded by a fake site
 EMPTY = """import sys, json; sys.path.insert(0, %r)
@@ -88,9 +79,14 @@ finally:
     print(json.dumps(sorted(set(made))))""" % HERE
 r = subprocess.run([sys.executable, "-c", EMPTY], env={"PATH": os.environ["PATH"], "HOME": TMP, **live}, capture_output=True, text=True)
 check("live mode creates no master or transaction record (only the Letter Head)", (r.stdout.strip().splitlines() or [r.stderr[-200:]])[-1], '["Letter Head"]')
-r = subprocess.run([sys.executable, "-c", STUB.replace('lambda: made.append("box")', "lambda: None").replace("s.records = ", "").replace(
-    "s.main()", 's.records = lambda: made.append("records")\ns.main()')], env={"PATH": os.environ["PATH"], "HOME": TMP, **mac}, capture_output=True, text=True)
-check("Mac mode still creates the demo records", (r.stdout.split() or [r.stderr[-200:]])[-1], "BOX")
+STUB = """import sys; sys.path.insert(0, %r)
+import setup_cms as s, erp, setup_purchasing as sp
+erp.login = s.item_names_in_tables = s.show_project = sp.setup_bs_fields = lambda *a: None
+s.branding = s.letter_head = lambda *a: None
+s.records = lambda: print("RECORDS")
+s.main()""" % HERE
+r = subprocess.run([sys.executable, "-c", STUB], env={"PATH": os.environ["PATH"], "HOME": TMP, **mac}, capture_output=True, text=True)
+check("Mac mode still creates the demo records", "RECORDS" in r.stdout.split() or r.stderr[-200:], True)
 
 # Project and Cost Center are shown on the buying, selling and stock screens, with their own undo that touches nothing else
 SHOW = """import sys, json, os; sys.path.insert(0, %r)

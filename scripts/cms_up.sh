@@ -23,6 +23,9 @@ docker exec -e ERP_ADMIN_PASSWORD "$CONTAINER" bash -c '
   grep -q "^zunkiree_pharma" <<<"$apps" || bench --site cms install-app zunkiree_pharma
   bench --site cms enable-scheduler
   bench --site cms set-config zk_show_flow 1  # the Flow button, this site only (off again: set-config zk_show_flow 0, then clear-cache)
+  # the "business name + Change" box on the sign-in page, back to the local start page (off: set-config business_name None)
+  bench --site cms set-config business_name cms
+  bench --site cms set-config start_page_url http://127.0.0.1:8090
 '
 
 # prove that :8081 is the cms site and not the pharmacy, BEFORE any setup script writes
